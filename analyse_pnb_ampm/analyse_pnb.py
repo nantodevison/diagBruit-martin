@@ -5,6 +5,7 @@ Voir plan_action.md, section "Étape 3", pour le détail des choix (seuil de sco
 faible, analyse des flags, critères du témoin...).
 """
 
+import folium
 import geopandas as gpd
 import pandas as pd
 
@@ -113,6 +114,74 @@ def parcelles_avec_alerte(
     fusion = parcelles_pnb.merge(sonoscores[["id_parcelle", "score"]], on="id_parcelle", how="inner")
     fusion["alerte"] = fusion["score"] > seuil
     return fusion
+
+
+def carte_alerte(
+    alerte_gdf: gpd.GeoDataFrame,
+    seuil: int = SEUIL_SCORE_FAIBLE,
+    opacite_fond_de_plan: float = 0.4,
+    chemin_html: str | None = None,
+) -> folium.Map:
+    """Carte interactive (folium) des parcelles PNB, colorees selon l'alerte diagBruit.
+
+    `alerte_gdf` est la sortie de `parcelles_avec_alerte` (géométrie des parcelles + colonne
+    `alerte`). Rouge = alerte déclenchée (score > seuil), vert = pas d'alerte ; chaque groupe
+    est un calque nommé, à cocher/décocher via le contrôle de calques de la carte.
+
+    Le fond de plan OSM classique est atténué par un "voile blanc" (`opacite_fond_de_plan`,
+    via l'opacité du calque) : ça garde les repères géographiques (rues, noms de lieux) tout
+    en laissant ressortir les polygones colorés.
+
+    Si `chemin_html` est fourni, la carte est aussi sauvegardée en fichier HTML autonome à cet
+    emplacement — utile car certains environnements (VS Code) n'affichent pas toujours le
+    JavaScript d'une carte folium dans la sortie d'un notebook, sauf à faire confiance à celui-ci.
+    """
+    etiquette_alerte = f"Alerte declenchee (score > {seuil})"
+    etiquette_pas_alerte = f"Pas d'alerte (score <= {seuil})"
+    couleur_alerte = "#d03b3b"
+    couleur_pas_alerte = "#0ca30c"
+
+    # centroide calcule dans le CRS d'origine (projete, ex. Lambert-93) avant reprojection en WGS84 :
+    # un centroide calcule directement en coordonnees geographiques (lat/lon) serait imprecis
+    centre_carte = alerte_gdf.geometry.centroid.to_crs(4326)
+
+    # simplification legere (0.5 m, dans le CRS projete d'origine) : divise par ~2 le nombre de
+    # sommets des polygones cadastraux sans alterer leur forme visible a l'echelle de la carte, ce
+    # qui allege nettement le GeoJson envoye au navigateur (contrairement a des points, des polygones
+    # ne peuvent pas etre regroupes par proximite pour alleger l'affichage)
+    polygones = alerte_gdf.assign(geometry=alerte_gdf.geometry.simplify(0.5)).to_crs(4326)
+
+    carte = folium.Map(
+        location=[centre_carte.y.mean(), centre_carte.x.mean()],
+        zoom_start=10,
+        tiles=None,
+        prefer_canvas=True,  # rendu canvas plutot que SVG : bien plus fluide avec ~20 000 formes a l'ecran
+    )
+    folium.TileLayer(tiles="OpenStreetMap", opacity=opacite_fond_de_plan, name="Fond de plan", control=False).add_to(carte)
+
+    def _ajouter_groupe(sous_ensemble: gpd.GeoDataFrame, etiquette: str, couleur: str) -> None:
+        """Ajoute un groupe de polygones de parcelles (calque nomme, gerable via LayerControl)."""
+        folium.GeoJson(
+            sous_ensemble[["id_parcelle", "score", "geometry"]],
+            name=etiquette,
+            # remplissage marque (0.85) et contour epais (1.3) : les parcelles doivent dominer
+            # visuellement un fond de plan volontairement discret
+            style_function=lambda _, couleur=couleur: {
+                "color": couleur, "fillColor": couleur, "fillOpacity": 0.85, "weight": 1.3,
+            },
+            tooltip=folium.GeoJsonTooltip(fields=["id_parcelle", "score"]),
+        ).add_to(carte)
+
+    _ajouter_groupe(polygones[polygones["alerte"]], etiquette_alerte, couleur_alerte)
+    _ajouter_groupe(polygones[~polygones["alerte"]], etiquette_pas_alerte, couleur_pas_alerte)
+
+    # les calques ci-dessus sont des surcouches (overlay) : la LayerControl les affiche avec des cases a cocher
+    folium.LayerControl(collapsed=False).add_to(carte)
+
+    if chemin_html is not None:
+        carte.save(chemin_html)
+
+    return carte
 
 
 def gradation_score_isophone(sonoscores_temoin: pd.DataFrame, chemin_isophone_csv: str) -> pd.DataFrame:

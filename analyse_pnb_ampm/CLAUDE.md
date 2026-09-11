@@ -35,6 +35,13 @@ Les données brutes volumineuses ou sensibles ne doivent pas être commitées sa
 - Un **module Python réutilisable** (fonctions documentées, typées) pour les traitements (chargement, nettoyage, calculs sur les PNB).
 - Des **notebooks Jupyter** qui utilisent ce module pour l'exploration, l'analyse et la restitution (visualisations, probablement avec `altair` comme dans `notebooks/budget.ipynb`).
 
+## État d'avancement
+
+Les 4 étapes prévues sont terminées (détail complet dans `plan_action.md`) :
+- Étapes 1-2 : parcelles PNB rattachées à leurs bâtiments et caractérisées via l'API diagBruit (21 547 parcelles, `pnb_parcelles.py` + `diagbruit_api.py`).
+- Étape 3 : analyse comparative confirmant la cohérence du sonoscore diagBruit — score PNB (8,46) > témoin exposé (4,10) > témoin non exposé (1,16), gradation nette avec le niveau de bruit cartographié (corrélation 0,66), 89 % des parcelles PNB auraient déclenché une alerte diagBruit avant construction (`analyse_pnb.py`).
+- Étape 4 : restitution dans `notebooks/analyse_pnb_ampm.ipynb` — graphiques altair (distribution des scores, comparaisons, gradation) et **carte interactive** des parcelles PNB, rouge (alerte) / vert (pas d'alerte), fond de plan OSM atténué par un voile blanc, calques à cocher/décocher indépendamment. Générée par `carte_alerte()` dans `analyse_pnb.py` avec `folium` (pas altair, qui ne sait pas afficher de vrai fond de carte — voir le `CLAUDE.md` racine). Exportée aussi en HTML autonome (`data/Dataviz/carte_alerte.html`), utile car VS Code n'affiche pas toujours le JavaScript d'une carte folium dans la sortie d'un notebook.
+
 ## À faire préciser avec Martin
 
 - Définition précise et critères d'un "Point Noir du Bruit" pour cette analyse.

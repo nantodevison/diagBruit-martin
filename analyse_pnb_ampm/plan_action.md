@@ -253,18 +253,22 @@ Le score décroît strictement dans l'ordre attendu (PNB > témoin exposé > té
 **Traduction visuelle retenue** : le seuil "score élevé/faible" (déjà utilisé aux points 1-3, `SEUIL_SCORE_FAIBLE = 6`) est réutilisé tel quel — un score entier de 0 à 12 rend "≤6/>6" strictement équivalent à "≥7" (confirmé par Martin), donc aucun nouveau seuil à définir.
 
 - **Chiffre clé** : `taux_alerte(sonoscores, seuil)` — pourcentage de parcelles PNB dont le score aurait déclenché une alerte (score > seuil).
-- **Carte** : `parcelles_avec_alerte(parcelles_pnb, sonoscores, seuil)` — fusionne géométrie et score, ajoute la colonne `alerte`. Centroïdes calculés en Lambert-93 (CRS projeté, plus fiable) puis reprojetés en WGS84 pour un scatter géographique altair (`mark_circle` + `longitude`/`latitude` + `.project(type="mercator")`), plutôt qu'un géoshape des polygones complets (trop lourd à l'échelle de l'AMPM pour 21 547 parcelles, un point par parcelle suffit à montrer la répartition spatiale).
+- **Carte** : `parcelles_avec_alerte(parcelles_pnb, sonoscores, seuil)` fusionne géométrie et score et ajoute la colonne `alerte` ; `carte_alerte(alerte_gdf, ...)` construit la carte à partir de ce résultat.
 - **Palette** : rouge/vert du **statut** (`#d03b3b` alerte / `#0ca30c` pas d'alerte, skill `dataviz`), volontairement différente du bleu/orange utilisé aux points 1-3 — ce graphique change de registre, de la description vers l'action.
 
-**Implémenté** (`analyse_pnb.py` : `taux_alerte`, `parcelles_avec_alerte` + notebook, section "4. Traduction opérationnelle").
+**Choix technique de la carte, revu avec Martin après un premier essai** : une première version avait ajouté un fond de plan à un scatter **altair** (centroïdes des parcelles, via matplotlib+contextily) mais le rendu ne convenait pas — altair/Vega-Lite ne sait pas afficher de vrai fond de plan. Décision de Martin : passer sur **folium**, outil dédié aux cartes interactives (voir aussi le `CLAUDE.md` racine, section "Conventions techniques"). Version finale (`carte_alerte` dans `analyse_pnb.py`) :
+- **Géométrie complète des parcelles** (polygones), pas des points — simplifiée légèrement (0,5 m, dans le CRS projeté d'origine) pour alléger le GeoJson envoyé au navigateur sans altérer la forme visible à l'échelle de la carte.
+- **Fond de plan OSM classique atténué par un "voile blanc"** (opacité du calque réduite, paramètre `opacite_fond_de_plan`) : garde les repères géographiques (rues, noms de lieux) tout en laissant ressortir les polygones colorés. Rendu `prefer_canvas=True` pour rester fluide avec ~20 000 formes à l'écran.
+- **Calques nommés à cocher/décocher** (un par statut alerte/pas alerte) via `folium.LayerControl`.
+- **Export HTML autonome optionnel** (paramètre `chemin_html`, utilisé par le notebook vers `data/Dataviz/carte_alerte.html`) : nécessaire car VS Code n'affiche pas toujours le JavaScript d'une carte folium dans la sortie d'un notebook (il faut alors soit faire confiance au notebook, soit ouvrir ce fichier directement dans un navigateur).
+
+**Implémenté** (`analyse_pnb.py` : `taux_alerte`, `parcelles_avec_alerte`, `carte_alerte` + notebook, section "4. Traduction opérationnelle").
 
 **Résultat** : **89 % des 21 547 parcelles PNB** auraient déclenché une alerte diagBruit (score > 6) avant la construction du bâtiment qui en a fait un point noir du bruit. La carte confirme que ces parcelles à alerte sont réparties sur l'ensemble de l'AMPM, pas concentrées sur un secteur particulier.
 
 ## Étape 4 — Restitution (`notebooks/analyse_pnb_ampm.ipynb`)
 
-Suit le pattern `budget.ipynb` : `%load_ext autoreload` / `%autoreload 2`, `sys.path.append("..")`, import des 3 modules, une cellule par graphique altair, éventuellement une carte simple (points colorés par sonoscore).
-
-**Point ouvert à trancher avec Martin** : format final exact du livrable (notebook, export, carte interactive) et destinataire précis — la brique technique reste la même quel que soit le format retenu.
+Suit le pattern `budget.ipynb` : `%load_ext autoreload` / `%autoreload 2`, `sys.path.append("..")`, import des modules, une cellule par graphique altair, plus la carte interactive folium (voir "Traduction opérationnelle" ci-dessus pour le détail de la carte).
 
 ## Ce qui peut démarrer sans attendre le fichier PNB finalisé
 

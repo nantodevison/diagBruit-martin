@@ -24,11 +24,12 @@ Chaque dossier à la racine est un sous-projet globalement indépendant, avec se
 - `budget/` — suivi budgétaire (import de données via l'API Grist)
 - `acousting_sourcing/` — sourcing de données acoustiques
 - `notebooks/` — notebooks Jupyter d'analyse transverses
-- `analyse_pnb_ampm/` — analyse des Points Noirs du Bruit sur Aix-Marseille-Provence Métropole (voir son propre `CLAUDE.md`)
+- `analyse_pnb_ampm/` — analyse des Points Noirs du Bruit sur Aix-Marseille-Provence Métropole ; analyse complète (21 547 parcelles), restitution via notebook + carte interactive (voir son propre `CLAUDE.md`)
 
 ## Conventions techniques observées
 
 - **Python** avec `pandas` pour la manipulation de données, `altair` pour la visualisation, `jupyter` pour les notebooks.
+- **Cartes interactives** : `folium` plutôt qu'altair — altair ne sait pas afficher un vrai fond de plan (rues, zoom/pan). Voir `analyse_pnb_ampm/analyse_pnb.py::carte_alerte` comme exemple de référence (fond de plan atténué, calques de points/polygones à cocher/décocher).
 - **Secrets/configuration** via un fichier `.env` (non versionné) chargé avec `python-dotenv` (`load_dotenv()`), variables lues via `os.getenv(...)`.
 - **Style** : fonctions typées (type hints), docstrings courtes en français, noms de variables/fonctions en `snake_case`.
 - Dépendances listées dans `requirements.txt` à la racine.
