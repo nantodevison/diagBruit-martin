@@ -43,6 +43,9 @@ jobs:
 
 **Pourquoi un déclencheur `push` en plus des deux prévus par `etape-4-automatisation-diagbruit.md` :** utile en phase de mise au point pour vérifier que le workflow lui-même (pas seulement le script) s'exécute sans erreur de syntaxe ou de dépendance dès qu'on modifie `veille-bruit-sante/`, sans attendre l'échéance hebdomadaire ni déclencher manuellement à chaque fois. Il ne se substitue pas à `workflow_dispatch`, gardé pour les tests ciblés une fois le projet stabilisé.
 
+*Mise à jour du 03/12/2026 : déclencheur `push` retiré du workflow — chaque fusion sur
+`main` lançait un run payant (Décision 5 de `etape-5-conception-technique.md`).*
+
 ## Point de vigilance horaire
 
 Le cron GitHub Actions s'exprime en UTC. `0 6 * * 1` (lundi 6h UTC) correspond à 8h heure de Paris en été (UTC+2) et 7h en hiver (UTC+1) — décalage à accepter (GitHub Actions ne propose pas de cron en heure locale) plutôt qu'à corriger : une variation d'une heure sur l'horaire d'un run hebdomadaire de veille n'a aucune conséquence pratique. Horaire choisi (lundi matin) arbitraire à ce stade, à ajuster librement selon l'usage réel.

@@ -4,11 +4,8 @@ on:
   schedule:
     - cron: "0 6 * * 1" # lundi 6h UTC (8h/7h heure de Paris selon l'été/hiver)
   workflow_dispatch: {}
-  push:
-    branches: [main]
-    paths:
-      - "veille-bruit-sante/**"
-      - ".github/workflows/veille-bruit-sante.yml"
+  # Pas de déclencheur `push` : chaque fusion sur main lancerait un run payant
+  # (Décision 5 de docs/etape-5-conception-technique.md).
 
 jobs:
   veille:

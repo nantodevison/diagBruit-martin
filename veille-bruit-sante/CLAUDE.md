@@ -88,7 +88,7 @@ python -m etape1_base_notion.creer_base_notion <id_page_parente>   # une seule f
 
 Pas de tests automatisés pour l'instant. Automatisation :
 `.github/workflows/veille-bruit-sante.yml` (lundi 6 h UTC, déclenchement manuel
-possible, et à chaque push sur `main` touchant ce dossier).
+possible ; plus de déclenchement à chaque push sur `main` depuis le 03/12/2026).
 
 ## Règles de travail
 
