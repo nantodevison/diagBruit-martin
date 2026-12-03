@@ -99,6 +99,17 @@ schema = {
 
 **Point d'attention — `parsed_output` peut être vide :** `client.messages.parse()` ne garantit pas que `reponse.parsed_output` soit toujours renseigné (rencontré au premier run réel, sans qu'une exception ne soit levée) — le code vérifie explicitement ce cas et lève une erreur exploitée par la Décision 6 (échec isolé, étude écartée) plutôt que de laisser remonter un `AttributeError` sur `None`.
 
+*Mise à jour du 03/12/2026 — cause probable et correction.* La réflexion (thinking),
+active par défaut sur Sonnet 5, compte dans `max_tokens` : à 1 500, une réflexion longue
+coupait la réponse (`stop_reason = max_tokens`). `max_tokens` passe à 8 000 (on ne paie que
+les tokens produits). Une réponse vide lève `ReponseVide` et **n'est plus relancée** : la
+boucle `tenacity` de `extraire()` est retirée, car elle repayait deux fois un appel qui
+aurait très probablement échoué de la même façon. Les erreurs réseau, 429 et 529 restent
+relancées par le SDK Anthropic lui-même (2 tentatives par défaut). Le coût estimé de
+l'extraction est désormais affiché en fin d'étape (tarifs `PRIX_*` de `extraction.py`, à
+mettre à jour si le modèle change). Versions des dépendances figées dans
+`requirements.txt` : un run GitHub installait jusque-là la dernière version à chaque fois.
+
 **Pourquoi un appel par étude plutôt qu'un appel unique qui structurerait toute la liste d'un coup :** un échec isolé (contenu insuffisant pour une étude donnée, timeout) ne fait perdre qu'une étude, jamais tout le lot de la semaine — cohérent avec la politique de gestion des erreurs retenue au projet (Décision 5). Le volume attendu (quelques études par semaine, voir `etape-3-integration-notion-diagbruit.md`) rend ce surcoût d'appels négligeable.
 
 ## Décision 5 — Dédoublonnage interne : DOI normalisé, puis titre normalisé

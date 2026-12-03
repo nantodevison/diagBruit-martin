@@ -8,7 +8,6 @@ from typing import List, Literal, Optional
 
 from anthropic import Anthropic
 from pydantic import BaseModel
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from etape1_base_notion.creer_base_notion import (
     OPTIONS_DOMAINE_SANTE, OPTIONS_SENS_CONCLUSION, OPTIONS_SOURCE_BRUIT,
@@ -16,6 +15,23 @@ from etape1_base_notion.creer_base_notion import (
 )
 
 MODELE = "claude-sonnet-5"
+
+# Plafond de tokens par réponse. La réflexion (thinking), active par défaut sur Sonnet 5,
+# compte dans ce plafond : à 1 500, une réflexion longue coupait la réponse et
+# parsed_output revenait vide. On ne paie que les tokens réellement produits, un plafond
+# plus haut ne coûte donc rien en soi (corrigé le 03/12/2026).
+MAX_TOKENS = 8000
+
+# Tarifs de claude-sonnet-5 en dollars par million de tokens (relevés le 03/12/2026), pour
+# afficher le coût de l'extraction en fin de run. À mettre à jour si le modèle change.
+PRIX_ENTREE, PRIX_SORTIE = 2.00, 10.00
+PRIX_CACHE_LU, PRIX_CACHE_ECRIT = 0.20, 2.50
+
+
+class ReponseVide(Exception):
+    """La réponse ne contient pas de sortie structurée exploitable (souvent : coupée au
+    plafond MAX_TOKENS). Pas de nouvelle tentative : elle serait payée et donnerait très
+    probablement le même résultat."""
 
 DomaineSante = Literal[OPTIONS_DOMAINE_SANTE]  # type: ignore[valid-type]
 SourceBruit = Literal[OPTIONS_SOURCE_BRUIT]  # type: ignore[valid-type]
@@ -275,12 +291,15 @@ def _construire_prompt(source: dict) -> str:
     )
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=2, min=2, max=20))
 def extraire(source: dict):
+    """Un appel d'extraction. Les nouvelles tentatives sur erreur réseau, surcharge (529)
+    ou limite de débit (429) sont faites par le SDK Anthropic lui-même (2 par défaut) :
+    pas de boucle de relance ici, qui aurait aussi relancé — et repayé — les réponses
+    vides (voir ReponseVide)."""
     client = Anthropic()
     reponse = client.messages.parse(
         model=MODELE,
-        max_tokens=1500,
+        max_tokens=MAX_TOKENS,
         system=[{
             "type": "text",
             "text": PROMPT_SYSTEME,
@@ -290,8 +309,23 @@ def extraire(source: dict):
         output_format=EtudeExtraite,
     )
     if reponse.parsed_output is None:
-        raise ValueError(f"parsed_output vide (stop_reason={reponse.stop_reason})")
+        raise ReponseVide(f"parsed_output vide (stop_reason={reponse.stop_reason})", reponse.usage)
     return reponse.parsed_output, reponse.usage
+
+
+def _cout_dollars(tokens: dict) -> float:
+    return (tokens["entree"] * PRIX_ENTREE + tokens["sortie"] * PRIX_SORTIE
+            + tokens["cache_lu"] * PRIX_CACHE_LU
+            + tokens["cache_ecrit"] * PRIX_CACHE_ECRIT) / 1_000_000
+
+
+def _cumuler(tokens: dict, usage) -> None:
+    """Ajoute la consommation d'un appel au total du run (les tokens de réflexion sont
+    inclus dans output_tokens)."""
+    tokens["entree"] += getattr(usage, "input_tokens", 0) or 0
+    tokens["sortie"] += getattr(usage, "output_tokens", 0) or 0
+    tokens["cache_lu"] += getattr(usage, "cache_read_input_tokens", 0) or 0
+    tokens["cache_ecrit"] += getattr(usage, "cache_creation_input_tokens", 0) or 0
 
 
 def executer(sources: list[dict]) -> list[dict]:
@@ -299,18 +333,20 @@ def executer(sources: list[dict]) -> list[dict]:
     Un échec isolé écarte seulement cette source, jamais tout le lot — voir
     etape-2-conception-technique.md, Décision 6."""
     etudes: list[dict] = []
-    tokens_caches_lus = 0
-    tokens_caches_ecrits = 0
+    tokens = {"entree": 0, "sortie": 0, "cache_lu": 0, "cache_ecrit": 0}
 
     for source in sources:
         try:
             extraite, usage = extraire(source)
+        except ReponseVide as erreur:
+            _cumuler(tokens, erreur.args[1])  # appel payé même sans résultat exploitable
+            print(f"[etape2][extraction] echec pour '{source.get('titre', '?')}' : {erreur.args[0]}")
+            continue
         except Exception as erreur:
             print(f"[etape2][extraction] echec pour '{source.get('titre', '?')}' : {erreur}")
             continue
 
-        tokens_caches_lus += getattr(usage, "cache_read_input_tokens", 0) or 0
-        tokens_caches_ecrits += getattr(usage, "cache_creation_input_tokens", 0) or 0
+        _cumuler(tokens, usage)
 
         if extraite.hors_perimetre:
             # Exclusion journalisée avec son motif : rien n'est écarté sans trace.
@@ -343,8 +379,13 @@ def executer(sources: list[dict]) -> list[dict]:
         # plusieurs sources, PROMPT_SYSTEME est soit trop court (< 1024 tokens pour
         # Sonnet 5), soit invalide par un contenu variable qui s'y serait glisse.
         print(
-            f"[etape2][extraction] cache prompt : {tokens_caches_lus} tokens lus, "
-            f"{tokens_caches_ecrits} tokens ecrits sur {len(sources)} appel(s)."
+            f"[etape2][extraction] cache prompt : {tokens['cache_lu']} tokens lus, "
+            f"{tokens['cache_ecrit']} tokens ecrits sur {len(sources)} appel(s)."
+        )
+        print(
+            f"[etape2][extraction] cout estime de l'extraction : {_cout_dollars(tokens):.2f} $ "
+            f"({tokens['entree']} tokens en entree, {tokens['sortie']} en sortie dont "
+            f"reflexion ; tarifs {MODELE} du 03/12/2026, recherche web non comprise)."
         )
 
     return etudes

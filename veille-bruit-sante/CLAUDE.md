@@ -145,7 +145,11 @@ statuts_termines: ✅ Fait, ❌ Annulé, 🗃️ Archivé
   autre base (test, recréation) : `creer_base_notion --ajouter-qualification
   <data_source_id>`, sinon toutes les écritures échouent.
 - Coût de l'extraction : environ 1 à 2 centimes par étude, dont à peu près la
-  moitié due à la réflexion (thinking) de Sonnet 5, active par défaut.
+  moitié due à la réflexion (thinking) de Sonnet 5, active par défaut. Le coût
+  estimé est affiché en fin d'extraction (tarifs `PRIX_*` de `extraction.py`, à
+  mettre à jour si `MODELE` change).
+- Dépendances figées (`==`) dans `requirements.txt` : une montée de version se
+  fait volontairement, en testant.
 - Canal web : toutes les sources d'un run reçoivent le même texte de contexte
   (la synthèse globale de `web_search`), d'où des résumés pauvres.
 - Recherche API corrigée le 03/12/2026 (Décision 9 de l'étape 2) : jusque-là,
