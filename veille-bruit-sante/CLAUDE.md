@@ -43,7 +43,10 @@ main.py  (point d'entrée unique, un run hebdomadaire)
   ├─ calcule la date de départ = date_ajout la plus récente dans Notion
   │    (ou aujourd'hui − 10 ans si la base est vide)
   ├─ étape 2 — etape2_recherche_extraction/
-  │    recherche_apis.py   OpenAlex + Europe PMC (sans clé)
+  │    recherche_apis.py   OpenAlex + Europe PMC (clé OpenAlex facultative),
+  │                        requêtes bruit environnemental ET santé, toutes
+  │                        les pages jusqu'à un plafond, bruit au travail
+  │                        écarté (journalisé) avant l'extraction
   │    recherche_web.py    outil web_search d'Anthropic, limité à
   │                        config/domains_whitelist.yaml
   │    extraction.py       1 appel Claude par source → EtudeExtraite (Pydantic)
@@ -76,6 +79,7 @@ python -m venv .venv          # environnement dédié : ne pas installer en glob
 .venv\Scripts\activate        # (Windows) — source .venv/bin/activate ailleurs
 pip install -r requirements.txt
 cp .env.example .env          # ANTHROPIC_API_KEY, NOTION_API_KEY, NOTION_DATABASE_ID
+                              # (+ OPENALEX_API_KEY, facultative)
 
 python main.py                               # run complet (étapes 2 + 3)
 python verifier_urls_existantes.py           # revérifie les URLs en base
@@ -144,3 +148,9 @@ statuts_termines: ✅ Fait, ❌ Annulé, 🗃️ Archivé
   moitié due à la réflexion (thinking) de Sonnet 5, active par défaut.
 - Canal web : toutes les sources d'un run reçoivent le même texte de contexte
   (la synthèse globale de `web_search`), d'où des résumés pauvres.
+- Recherche API corrigée le 03/12/2026 (Décision 9 de l'étape 2) : jusque-là,
+  50 résultats lus par API sans pagination, et aucun résumé Europe PMC transmis
+  à l'extraction. Les fiches du premier run (août 2026, 10 ans) ne couvrent
+  donc que le haut du classement de chaque API.
+- Dédoublonnage (interne et contre Notion) fait après l'extraction : un
+  doublon est extrait, donc payé, avant d'être écarté.

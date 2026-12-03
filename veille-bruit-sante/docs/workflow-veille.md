@@ -1,7 +1,8 @@
 # Workflow de la veille bruit & santé
 
 *Validé le 25/09/2026, mis à jour le 30/09/2026 (cadrage de l'artefact, voir
-`etape-5-artefact-synthese-diagbruit.md`). Décrit le circuit complet d'un document, du
+`etape-5-artefact-synthese-diagbruit.md`) et le 03/12/2026 (recherche API, Décision 9 de
+`etape-2-conception-technique.md`). Décrit le circuit complet d'un document, du
 scan tous les 15 jours jusqu'à sa mise à disposition. Les étapes en pointillés sont
 décidées mais pas encore codées (voir `FEUILLE_DE_ROUTE.md` à la racine du dépôt).*
 
@@ -10,9 +11,11 @@ flowchart TD
     GA["⏰ Lancement tous les 15 jours<br/>GitHub Actions, lundi 6 h UTC<br/>(prêt avant 8 h à Paris)"] --> DATE["Date de départ<br/>= dernière date_ajout dans Notion"]
     DATE --> RECH{{"Recherche de documents"}}
     RECH --> WEB["Recherche web<br/>web_search, domaines de la liste blanche"]
-    RECH --> API["API scientifiques<br/>OpenAlex, Europe PMC"]
+    RECH --> API["API scientifiques<br/>OpenAlex, Europe PMC<br/>bruit environnemental ET santé,<br/>toutes les pages (plafond 300 par API)"]
     WEB --> EXTR["Extraction par le LLM<br/>1 appel par document"]
-    API --> EXTR
+    API --> TRAV{"Bruit au travail ?<br/>règle sur le titre, gratuite"}
+    TRAV -->|oui| LOG0["📝 Journal : écarté + mot repéré"]
+    TRAV -->|non| EXTR
 
     EXTR -->|échec| LOG1["📝 Journal : échec + titre"]
     EXTR --> PERI{"Dans le périmètre ?"}
@@ -42,8 +45,9 @@ flowchart TD
 
 ## Principes
 
-- **Rien n'est écarté silencieusement.** Un document ne quitte le circuit qu'à trois
-  endroits (échec d'extraction, hors périmètre, doublon), et chacun est inscrit dans le
+- **Rien n'est écarté silencieusement.** Un document ne quitte le circuit qu'à quatre
+  endroits (bruit au travail repéré dans le titre avant l'extraction — ajouté le
+  03/12/2026 —, échec d'extraction, hors périmètre, doublon), et chacun est inscrit dans le
   journal du run GitHub Actions avec le titre et la raison. Un contenu trop pauvre pour
   être jugé n'est pas exclu : il est écrit avec la mention « à vérifier ».
 - **La priorité informe, la case `favori` décide.** La priorité (Haute / À examiner /

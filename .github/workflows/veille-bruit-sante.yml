@@ -30,3 +30,5 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          # Facultatif : sans ce secret, la variable est vide et OpenAlex est interrogé sans clé.
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}

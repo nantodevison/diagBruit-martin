@@ -20,9 +20,11 @@ def executer(date_depuis: date) -> list[dict]:
 
 ## Décision 2 — Canal API scientifiques : OpenAlex en principal, Europe PMC en complément
 
-Les deux API sont interrogées, sans clé requise pour aucune des deux :
+Les deux API sont interrogées, sans clé obligatoire (clé OpenAlex facultative, voir
+Décision 9). *Requêtes remplacées le 03/12/2026 — voir Décision 9 ; ci-dessous la version
+d'origine, conservée pour l'historique :*
 
-| API | Endpoint | Requête |
+| API | Endpoint | Requête (version d'origine, abandonnée) |
 |---|---|---|
 | OpenAlex | `https://api.openalex.org/works` | `search=bruit+noise+health OR bruit+santé`, `filter=from_publication_date:{date_depuis},to_publication_date:{aujourd'hui}` |
 | Europe PMC | `https://www.ebi.ac.uk/europepmc/webservices/rest/search` | `query=(noise OR bruit) AND (health OR santé) AND FIRST_PDATE:[{date_depuis} TO {aujourd'hui}]`, `format=json` |
@@ -31,7 +33,7 @@ Les deux API sont interrogées, sans clé requise pour aucune des deux :
 
 **Filtrage géographique — Europe :** aucune des deux API n'offre de filtre fiable "études portant sur une population européenne" (l'affiliation institutionnelle des auteurs n'indique pas la population étudiée). Le filtrage se fait donc **après coup, à l'extraction structurée** (Décision 3) : le prompt d'extraction demande explicitement au modèle de vérifier ce critère à partir du résumé, et une étude hors périmètre est écartée à ce stade plutôt qu'en amont. Point de vigilance retenu, à réévaluer si le volume d'études hors-périmètre s'avère trop élevé en usage réel.
 
-Chaque appel utilise `requests` avec un en-tête `User-Agent` identifiant le projet (bonne pratique attendue par ces deux API, notamment pour l'accès à la "pool polie" d'OpenAlex, plus rapide) — pas de clé API à gérer pour ce canal.
+Chaque appel utilise `requests` avec un en-tête `User-Agent` identifiant le projet (bonne pratique attendue par ces deux API, notamment pour l'accès à la "pool polie" d'OpenAlex, plus rapide). *Depuis le 03/12/2026, une clé OpenAlex facultative est prise en compte (Décision 9).*
 
 ## Décision 3 — Canal `web_search` : un seul appel, prompt daté explicitement
 
@@ -193,6 +195,61 @@ schéma trop complexe (erreur 400 « Schema is too complex »). Constaté en ajo
 **sans valeur par défaut** (obligatoires dans le schéma, `null` autorisé pour les
 `Optional`) : le modèle renvoie explicitement une valeur vide. Tout nouveau champ doit
 suivre cette règle.
+
+## Décision 9 — Recherche API ciblée, lue en entier, sans le bruit au travail
+
+*Ajoutée le 03/12/2026 (carte Grist #263), avant le run de contrôle.*
+
+**Constat.** Les requêtes d'origine (Décision 2) étaient beaucoup trop larges : 39 580
+résultats OpenAlex et 8 799 Europe PMC sur trois mois (test du 18/11), avec du hors-sujet
+en tête. Seuls les 50 premiers de chaque API étaient lus, sans pagination ni message :
+le premier run (août 2026, 10 ans de recherche) n'a donc vu que le haut du classement de
+pertinence de chaque API, et rien ne le signalait. De plus, Europe PMC était interrogé au
+format par défaut (`lite`), **qui ne contient pas le résumé** : l'extraction ne recevait
+que le titre des études venues de cette API.
+
+**Décisions.**
+- **Requêtes : bruit environnemental ET santé.** 19 expressions de bruit (`"traffic
+  noise"`, `"aircraft noise"`, `"aviation noise"`, `"night noise"`, `"noise burden"`,
+  `"noise pollution"`…) croisées avec 17 termes de santé (`sleep`, `cardiovascular`,
+  `annoyance`, `cognitive`, `children`…). Listes dans `recherche_apis.py`
+  (`EXPRESSIONS_BRUIT`, `TERMES_SANTE`), validées par l'utilisateur.
+- **Rôles complémentaires des deux API.** Europe PMC cherche le bruit dans le titre et le
+  résumé (`TITLE_ABS`). OpenAlex le cherche **dans le titre seulement** (la santé reste
+  cherchée dans le titre ou le résumé) et se limite à `type:article|review`.
+- **Europe PMC au format `core`** : seul ce format renvoie le résumé.
+- **Pagination complète avec plafond** (`PLAFOND_PAR_API = 300`) ; le journal donne
+  toujours « N résultats, M lus », et signale un plafond atteint ou une lecture
+  interrompue. Délai d'attente porté à 90 s ; code 429 : attente de la durée demandée
+  par l'API (60 s au plus) puis nouvelle tentative.
+- **Clé OpenAlex facultative** (`OPENALEX_API_KEY`, gratuite) : relève la limite de la
+  recherche anonyme (erreurs 429 constatées le 18/11 et le 03/12).
+- **Bruit au travail écarté avant l'extraction**, par règle Python sur le **titre**
+  (`occupational`, `workplace`, `worker(s)`, `hearing protection`, `ear protection`),
+  chaque étude écartée journalisée avec son titre et le mot repéré.
+
+**Pourquoi.**
+- *Requêtes et rôles des API* : mesuré du 26/08 au 03/12/2026 sur 30 titres récents (et
+  non les « plus pertinents » selon l'API, trop flatteurs) — Europe PMC titre + résumé :
+  ~16/30 dans le sujet ; OpenAlex titre + résumé : ~10/30 (son moteur respecte mal les
+  expressions entre guillemets : VIH, informatique quantique…) ; OpenAlex bruit dans le
+  titre : ~15/30. Les études perdues par OpenAlex « titre seulement » ressortent en
+  partie par Europe PMC, et la liste d'expressions a été enrichie (`night noise`,
+  `noise burden`…) pour celles qu'il manquait.
+- *Bruit au travail* : hors du périmètre de la veille (bruit environnemental, voir le
+  socle) et ~20 % des résultats ; choix de l'utilisateur de ne pas payer leur
+  extraction. Filtre sur le titre et non sur le résumé, car les études
+  environnementales citent souvent le bruit au travail comme facteur d'ajustement.
+  Filtre en Python plutôt que `NOT` dans la requête : une exclusion par la requête ne
+  laisserait aucune trace (Décision 8). Prix accepté : quelques cas mixtes écartés
+  (3 sur 53 au test du 03/12), repérables dans le journal.
+- *Plafond* : garde-fou de coût (~1 à 2 centimes d'extraction par étude). Volume mesuré
+  pour trois mois de rattrapage : 129 (OpenAlex) et 139 (Europe PMC), dont 48 titres
+  communs, et 53 études écartées comme bruit au travail.
+
+**Point d'attention.** Le dédoublonnage interne (Décision 5) et celui contre Notion
+(étape 3) ont lieu **après** l'extraction : un article trouvé par les deux API, ou déjà
+en base, est extrait (et payé) puis écarté. Piste d'économie non traitée ici.
 
 ## Dépendances retenues
 
