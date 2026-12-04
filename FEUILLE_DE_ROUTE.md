@@ -11,7 +11,7 @@ décisions. Gardez-le court.
 
 <!-- début kanban : section régénérée par taches.py, ne pas modifier à la main -->
 ## Kanban (Grist)
-_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-04 13:56_
+_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-04 17:34_
 
 ### 🖐️ À faire
 - [ ] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
@@ -20,6 +20,7 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - [ ] #285 PLU : question à l'équipe de dev sur la séparation des géométries Box préprod/prod, et chargement du 067 en préprod pour l'ATIP (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #286 PLU : après les retours de l'ATIP, envoi et publication en prod, liens Legifrance (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #287 PLU : proposition automatique des slugs et contrôle dès la saisie (maillon faible) (Haute, EPIC « Urbanisme-PLU »)
+- [ ] #293 Relire les 76 fiches du run de contrôle (Haute, EPIC « Veille-Santé »)
 - [ ] #257 Coût : tester effort low ou extraction sans thinking (Moyenne, EPIC « Veille-Santé »)
 - [ ] #259 Repérer les reprises d'études déjà connues (Moyenne, EPIC « Veille-Santé »)
 - [ ] #260 Vérifier l'écart date d'ajout Notion / date de publication OpenAlex (Moyenne, EPIC « Veille-Santé »)
@@ -54,8 +55,7 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
   (plus coûteux) depuis le 03/12.
 
 ### Prochaines étapes (ordre retenu le 04/12)
-1. **Relire les 76 fiches du run de contrôle** dans Notion (à faire par Martin ; pas de
-   carte Grist).
+1. **#293 — relire les 76 fiches du run de contrôle** dans Notion (à faire par Martin).
 2. **#250 — lot 2** : colonnes `verdict` (proposé par le LLM à l'extraction) et
    `piste_actualite` (cochée à la main).
 3. **Réactiver le cron** du workflow `veille-bruit-sante.yml` sur `diagBruit-martin`.
