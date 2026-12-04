@@ -131,16 +131,9 @@ push sur `main` depuis le 03/12/2026.
   **Pourquoi :** … »).
 
 ## Feuille de route
-<!-- Lu par les compétences etat-des-lieux et cloture-session -->
-source: grist                      # grist | fichier | aucune
-serveur: https://grist.numerique.gouv.fr
-document: env:GRIST_KANBAN_DOC_ID  # identifiant gardé dans le .env (dépôt public)
-table: Taches
-projet: 14                         # diagBruit
-epics_suivis: 37
-qui_par_defaut: 20                 # Martin Schoreisz
-statuts_ouverts: 🖐️ À faire, ♻️ En cours
-statuts_termines: ✅ Fait, ❌ Annulé, 🗃️ Archivé
+
+Commune à tout le dépôt : déclarée dans le `CLAUDE.md` racine (EPIC 37 « Veille-Santé »),
+kanban et décisions dans le `FEUILLE_DE_ROUTE.md` racine.
 
 ## Points ouverts connus
 

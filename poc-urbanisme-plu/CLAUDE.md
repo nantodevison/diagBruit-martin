@@ -1,6 +1,6 @@
 # CLAUDE.md — poc-urbanisme-plu
 
-Ce fichier fournit le contexte à Claude Code pour travailler sur la branche `poc-urbanisme-plu`.
+Ce fichier fournit le contexte à Claude Code pour travailler sur le dossier `poc-urbanisme-plu/`.
 
 ## Contexte de travail
 
@@ -10,5 +10,6 @@ Ce fichier fournit le contexte à Claude Code pour travailler sur la branche `po
 - **Dossier de sortie** : par défaut, les fichiers générés vont dans [output/067_horsEurometropole/](output/067_horsEurometropole/). En début de chaque session de travail sur ce projet, demande à l'utilisateur de confirmer (ou de changer) ce dossier d'export avant de lancer des traitements qui écrivent des fichiers.
 
 ## Feuille de route
-<!-- Lu par les compétences etat-des-lieux et cloture-session -->
-source: fichier
+
+Commune à tout le dépôt : déclarée dans le `CLAUDE.md` racine (EPIC 44 « Urbanisme-PLU »),
+kanban et décisions dans le `FEUILLE_DE_ROUTE.md` racine.
