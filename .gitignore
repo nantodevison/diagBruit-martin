@@ -201,6 +201,9 @@ cython_debug/
 !.vscode/extensions.json
 !.vscode/*.code-snippets
 !.vscode/mcp.json
+# Espaces de travail VS Code : personnels, sauf celui de l'atelier (versionné)
+*.code-workspace
+!diagBruit-martin.code-workspace
 .history/
 *.vsix
 # Temporary file for partial code execution
