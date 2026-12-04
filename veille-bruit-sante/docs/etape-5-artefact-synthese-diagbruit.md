@@ -66,6 +66,11 @@ Dans la vision 1, chaque effet affiche le nombre de documents nouveaux depuis la
 - Le workflow, les secrets et GitHub Pages vivent sur le **fork** (`nantodevison/diagbruit.beta.gouv.fr`), pas sur le dépôt `betagouv`.
 - Modifier un attribut se fait dans Notion : chaque document de la page renvoie vers sa fiche.
 
+*Mise à jour du 04/12/2026 : la veille vit désormais dans le dépôt personnel public
+`nantodevison/diagBruit-martin` (plus le fork). Workflow, secrets et GitHub Pages y sont ;
+la page sera à l'adresse `nantodevison.github.io/diagBruit-martin`. Voir la Décision 7 de
+`etape-5-conception-technique.md`.*
+
 **Écarté :**
 - une page entièrement dans Notion : rendu visuel trop limité pour l'état des connaissances ;
 - un artefact claude.ai : ne se met pas à jour tout seul sans séance Claude ou connecteur par lecteur.
@@ -84,6 +89,8 @@ On réutilise les champs déjà produits (`resume`, `resultat_cle`, qualificatio
 
 - **Fusion de la branche dans le `main` du fork**, pour que le run se lance automatiquement (voir `FEUILLE_DE_ROUTE.md`). Sur un fork, GitHub désactive par défaut les tâches planifiées : il faut les activer dans l'onglet Actions. Sur un dépôt public, GitHub les désactive aussi après 60 jours sans activité sur le dépôt.
 - **Activation de GitHub Pages** sur le fork, avec comme source « GitHub Actions ».
+- *(04/12/2026 : ces deux prérequis s'appliquent désormais à `diagBruit-martin`, voir
+  « Conséquences acceptées » ci-dessus.)*
 - **Nettoyage des étiquettes `domaine_sante`** des fiches existantes.
 
 ## Hors MVP

@@ -9,7 +9,7 @@ lundi 6 h UTC (cron hebdomadaire)
   ├─ semaine paire  : python main.py            (veille payante, Décision 5)
   └─ chaque semaine : python -m etape5_artefact.generer_page   (gratuit, Décision 6)
                         lit socle/etat-connaissances.yaml + base Notion
-                        → site/index.html → GitHub Pages du fork
+                        → site/index.html → GitHub Pages de diagBruit-martin
 ```
 
 Ordre de réalisation proposé (chaque lot est utile seul) :
@@ -17,7 +17,7 @@ Ordre de réalisation proposé (chaque lot est utile seul) :
 2. colonnes `verdict` et `piste_actualite` (Décisions 3 et 4) ;
 3. rythme de 15 jours et retrait du déclencheur `push` (Décision 5) ;
 4. script de génération de la page (Décision 6) ;
-5. publication : fusion dans le `main` du fork, secrets, Pages (Décision 7, actions manuelles).
+5. publication : secrets, activation du cron, Pages (Décision 7, actions manuelles).
 
 ## Décision 1 — `domaine_sante` reprend la liste des effets du socle
 
@@ -113,6 +113,13 @@ Ce que la page affiche (repris du cadrage) : encadré « À ne pas confondre » 
 **Pourquoi :** une page statique se publie sans serveur, gratuitement, et Jinja2 sépare la mise en page (HTML) de la logique (Python), ce qui la rend plus facile à relire et à retoucher qu'un HTML construit par concaténation de chaînes. Aucun appel LLM : tout le texte vient du socle validé ou des fiches relues.
 
 ## Décision 7 — Publication sur GitHub Pages du fork (actions manuelles)
+
+*Mise à jour du 04/12/2026 : la veille a quitté le fork pour le dépôt personnel
+`nantodevison/diagBruit-martin`, qui n'est pas un fork. Les actions ci-dessous s'y
+appliquent ; l'adresse de la page devient `nantodevison.github.io/diagBruit-martin`.
+Pas de fusion à faire (le code y est déjà sur `master`), et les tâches planifiées ne sont
+pas désactivées par défaut : le workflow de la veille y est désactivé à la main jusqu'au
+lot 2 (#250).*
 
 Dans le workflow, après la génération : `actions/upload-pages-artifact` puis `actions/deploy-pages` (permissions `pages: write`, `id-token: write`). À faire à la main, une fois, sur `nantodevison/diagbruit.beta.gouv.fr` :
 - fusionner la branche dans `main` du fork ;
