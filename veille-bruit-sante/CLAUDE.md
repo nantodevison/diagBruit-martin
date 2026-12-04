@@ -48,7 +48,8 @@ main.py  (point d'entrée unique, un run hebdomadaire)
   │                        les pages jusqu'à un plafond, bruit au travail
   │                        écarté (journalisé) avant l'extraction
   │    recherche_web.py    outil web_search d'Anthropic, limité à
-  │                        config/domains_whitelist.yaml
+  │                        config/domains_whitelist.yaml — DÉSACTIVÉ depuis
+  │                        le 04/12/2026 (non appelé, Décision 10 de l'étape 2)
   │    extraction.py       1 appel Claude par source → EtudeExtraite (Pydantic)
   │    dedoublonnage.py    doublons internes au run (DOI puis titre ≈ 90 %)
   │    qualification.py    règles Python → priorite (Haute / A examiner /
@@ -136,9 +137,12 @@ statuts_termines: ✅ Fait, ❌ Annulé, 🗃️ Archivé
 
 ## Points ouverts connus
 
-- Dernier run complet réussi le 27/08/2026, avant la qualification : le code
-  actuel n'a pas encore été relancé de bout en bout (voir README, « Statut »).
-- Format exact des résultats `web_search` à confirmer sur un vrai appel.
+- Run de contrôle réussi le 03/12/2026 (rattrapage depuis le 26/08) : 706 appels
+  d'extraction, 6,35 $, 248 fiches dont 172 du canal web, toutes Faible et vides,
+  mises à la corbeille le 04/12. Le canal web est désactivé depuis (Décision 10 de
+  l'étape 2) ; le canal API seul a donné 76 fiches, dont 35 Haute.
+- L'extraction ne journalise pas sa progression (seuls échecs et exclusions) :
+  impossible de suivre un long run en direct.
 - Exemples du `PROMPT_SYSTEME` marqués BROUILLON, à relire.
 - Pas d'option `--limit` pour tester sur quelques études.
 - Colonnes de qualification ajoutées à la base Notion le 24/09/2026. Pour toute
@@ -150,8 +154,9 @@ statuts_termines: ✅ Fait, ❌ Annulé, 🗃️ Archivé
   mettre à jour si `MODELE` change).
 - Dépendances figées (`==`) dans `requirements.txt` : une montée de version se
   fait volontairement, en testant.
-- Canal web : toutes les sources d'un run reçoivent le même texte de contexte
-  (la synthèse globale de `web_search`), d'où des résumés pauvres.
+- Canal web (désactivé) : toutes les sources d'un run recevaient le même texte de
+  contexte (la synthèse globale de `web_search`), sans contenu propre à chaque page.
+  Le réactiver demande une refonte.
 - Recherche API corrigée le 03/12/2026 (Décision 9 de l'étape 2) : jusque-là,
   50 résultats lus par API sans pagination, et aucun résumé Europe PMC transmis
   à l'extraction. Les fiches du premier run (août 2026, 10 ans) ne couvrent

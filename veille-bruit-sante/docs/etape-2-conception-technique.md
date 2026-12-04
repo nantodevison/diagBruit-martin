@@ -37,6 +37,8 @@ Chaque appel utilise `requests` avec un en-tête `User-Agent` identifiant le pro
 
 ## Décision 3 — Canal `web_search` : un seul appel, prompt daté explicitement
 
+*Canal désactivé le 04/12/2026 — voir Décision 10.*
+
 ```python
 from anthropic import Anthropic
 
@@ -261,6 +263,29 @@ que le titre des études venues de cette API.
 **Point d'attention.** Le dédoublonnage interne (Décision 5) et celui contre Notion
 (étape 3) ont lieu **après** l'extraction : un article trouvé par les deux API, ou déjà
 en base, est extrait (et payé) puis écarté. Piste d'économie non traitée ici.
+
+## Décision 10 — Canal web désactivé (04/12/2026)
+
+**Constat (run de contrôle du 03/12/2026, rattrapage depuis le 26/08/2026).**
+- L'appel `web_search` a renvoyé environ 490 pages, contre 213 sources pour le canal API.
+  La plage de dates demandée n'est pas respectée : des méta-analyses anciennes en sortent.
+  Beaucoup de pages sont sans rapport avec le sujet (maladies des feuilles d'olivier,
+  inspection de caténaires par drone…).
+- Chaque page n'a reçu comme contenu que la synthèse générale de l'appel (Décision 3).
+  L'extraction ne peut donc rien en dire de propre.
+- Résultat : sur 706 appels d'extraction (6,35 $), environ 70 % concernaient le canal
+  web, pour 172 fiches toutes en priorité Faible, toutes `a_verifier`, sans
+  `type_document`. Le canal API a donné 76 fiches, dont 35 Haute et 20 À examiner.
+- Les 172 fiches web ont été mises à la corbeille Notion le 04/12/2026, à la demande de
+  l'utilisateur.
+
+**Décision.** `etape2_recherche_extraction/main.py` n'appelle plus `recherche_web`. Le
+module est conservé, sans être appelé, pour une refonte éventuelle.
+
+**Pourquoi désactiver plutôt que filtrer :** filtrer en amont (pages déjà trouvées par les
+API, pages sans contenu propre) laisserait un canal coûteux, pour un gain incertain. Un
+canal web utile demande que chaque page ait son propre contenu (récupération de la page
+elle-même, par exemple) : c'est une refonte, à décider séparément.
 
 ## Dépendances retenues
 

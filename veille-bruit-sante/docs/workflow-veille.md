@@ -2,7 +2,8 @@
 
 *Validé le 25/09/2026, mis à jour le 30/09/2026 (cadrage de l'artefact, voir
 `etape-5-artefact-synthese-diagbruit.md`) et le 03/12/2026 (recherche API, Décision 9 de
-`etape-2-conception-technique.md`). Décrit le circuit complet d'un document, du
+`etape-2-conception-technique.md`) et le 04/12/2026 (canal web désactivé, Décision 10).
+Décrit le circuit complet d'un document, du
 scan tous les 15 jours jusqu'à sa mise à disposition. Les étapes en pointillés sont
 décidées mais pas encore codées (voir `FEUILLE_DE_ROUTE.md` à la racine du dépôt).*
 
@@ -10,9 +11,9 @@ décidées mais pas encore codées (voir `FEUILLE_DE_ROUTE.md` à la racine du d
 flowchart TD
     GA["⏰ Lancement tous les 15 jours<br/>GitHub Actions, lundi 6 h UTC<br/>(prêt avant 8 h à Paris)"] --> DATE["Date de départ<br/>= dernière date_ajout dans Notion"]
     DATE --> RECH{{"Recherche de documents"}}
-    RECH --> WEB["Recherche web<br/>web_search, domaines de la liste blanche"]
+    RECH -.-> WEB["Recherche web — désactivée le 04/12/2026<br/>web_search, domaines de la liste blanche"]
     RECH --> API["API scientifiques<br/>OpenAlex, Europe PMC<br/>bruit environnemental ET santé,<br/>toutes les pages (plafond 300 par API)"]
-    WEB --> EXTR["Extraction par le LLM<br/>1 appel par document"]
+    WEB -.-> EXTR["Extraction par le LLM<br/>1 appel par document"]
     API --> TRAV{"Bruit au travail ?<br/>règle sur le titre, gratuite"}
     TRAV -->|oui| LOG0["📝 Journal : écarté + mot repéré"]
     TRAV -->|non| EXTR
@@ -40,7 +41,7 @@ flowchart TD
     RETENUS -.->|"verdict : confirme / nuance /<br/>contredit / sujet absent"| ETAT
 
     classDef aFaire stroke-dasharray: 5 5
-    class ATRIER,RETENUS,SOCLE,ETAT aFaire
+    class ATRIER,RETENUS,SOCLE,ETAT,WEB aFaire
 ```
 
 ## Principes
