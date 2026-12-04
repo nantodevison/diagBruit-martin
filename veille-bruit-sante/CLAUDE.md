@@ -53,7 +53,8 @@ main.py  (point d'entrée unique, un run hebdomadaire)
   │                        le 04/12/2026 (non appelé, Décision 10 de l'étape 2)
   │    (main.py)           AVANT l'extraction : doublons du run et sources déjà
   │                        dans Notion écartés (Décision 11), gratuitement
-  │    extraction.py       1 appel Claude par source → EtudeExtraite (Pydantic)
+  │    extraction.py       1 appel Claude par source → EtudeExtraite (Pydantic),
+  │                        progression journalisée toutes les 10 sources
   │    dedoublonnage.py    doublons internes au run (DOI puis titre ≈ 90 %),
   │                        appliqué avant puis après l'extraction
   │    qualification.py    règles Python → priorite (Haute / A examiner /
@@ -147,8 +148,6 @@ statuts_termines: ✅ Fait, ❌ Annulé, 🗃️ Archivé
   d'extraction, 6,35 $, 248 fiches dont 172 du canal web, toutes Faible et vides,
   mises à la corbeille le 04/12. Le canal web est désactivé depuis (Décision 10 de
   l'étape 2) ; le canal API seul a donné 76 fiches, dont 35 Haute.
-- L'extraction ne journalise pas sa progression (seuls échecs et exclusions) :
-  impossible de suivre un long run en direct.
 - Exemples du `PROMPT_SYSTEME` marqués BROUILLON, à relire.
 - Pas d'option `--limit` pour tester sur quelques études.
 - Colonnes de qualification ajoutées à la base Notion le 24/09/2026. Pour toute

@@ -4,6 +4,7 @@ Voir etape-2-conception-technique.md, Décision 4. Utilise `client.messages.pars
 structurées via Pydantic) : la réponse est garantie conforme au schéma par construction,
 sans prompt "réponds en JSON" ni parsing défensif.
 """
+import time
 from typing import List, Literal, Optional
 
 from anthropic import Anthropic
@@ -21,6 +22,8 @@ MODELE = "claude-sonnet-5"
 # parsed_output revenait vide. On ne paie que les tokens réellement produits, un plafond
 # plus haut ne coûte donc rien en soi (corrigé le 03/12/2026).
 MAX_TOKENS = 8000
+# Une ligne de progression toutes les N sources extraites (et à la dernière).
+PAS_PROGRESSION = 10
 
 # Tarifs de claude-sonnet-5 en dollars par million de tokens (relevés le 03/12/2026), pour
 # afficher le coût de l'extraction en fin de run. À mettre à jour si le modèle change.
@@ -331,47 +334,23 @@ def _cumuler(tokens: dict, usage) -> None:
 def executer(sources: list[dict]) -> list[dict]:
     """Extraction structurée pour chaque source candidate (des deux canaux confondus).
     Un échec isolé écarte seulement cette source, jamais tout le lot — voir
-    etape-2-conception-technique.md, Décision 6."""
+    etape-2-conception-technique.md, Décision 6.
+
+    Toutes les PAS_PROGRESSION sources (et à la dernière), une ligne de progression est
+    journalisée : sans elle, un long run n'affiche rien tant que tout va bien."""
     etudes: list[dict] = []
     tokens = {"entree": 0, "sortie": 0, "cache_lu": 0, "cache_ecrit": 0}
+    debut = time.monotonic()
 
-    for source in sources:
-        try:
-            extraite, usage = extraire(source)
-        except ReponseVide as erreur:
-            _cumuler(tokens, erreur.args[1])  # appel payé même sans résultat exploitable
-            print(f"[etape2][extraction] echec pour '{source.get('titre', '?')}' : {erreur.args[0]}")
-            continue
-        except Exception as erreur:
-            print(f"[etape2][extraction] echec pour '{source.get('titre', '?')}' : {erreur}")
-            continue
+    for numero, source in enumerate(sources, start=1):
+        etude = _traiter(source, tokens)
+        if etude is not None:
+            etudes.append(etude)
 
-        _cumuler(tokens, usage)
-
-        if extraite.hors_perimetre:
-            # Exclusion journalisée avec son motif : rien n'est écarté sans trace.
-            print(f"[etape2][extraction] ecarte (hors perimetre) '{source.get('titre', '?')}'"
-                  f" : {extraite.motif_exclusion or 'motif non precise'}")
-            continue
-
-        etude = extraite.model_dump(exclude={"hors_perimetre", "motif_exclusion", "contenu_insuffisant"})
-        etude["a_verifier"] = extraite.contenu_insuffisant
-        etude["canal"] = source.get("canal", "")
-
-        doi_source = source.get("doi_url", "")
-        doi_llm = etude["doi_url"]
-        # Garde le DOI/URL d'origine si l'extraction n'en a pas trouve de plus precis.
-        etude["doi_url"] = doi_llm or doi_source
-        # url_source doit etre determine ici, pas au moment de la recherche : c'est le seul
-        # endroit ou l'on sait si le LLM d'extraction a remplace l'URL d'origine par une
-        # autre (auquel cas la fiabilite de l'URL finale ne depend plus du canal de
-        # recherche d'origine, meme pour une etude venue d'une API scientifique).
-        if doi_llm and doi_llm != doi_source:
-            etude["url_source"] = _CLAUDE_LLM
-        else:
-            etude["url_source"] = _API_METIER if source.get("canal") == "api" else _CLAUDE_WEB_SEARCH
-
-        etudes.append(etude)
+        if numero % PAS_PROGRESSION == 0 or numero == len(sources):
+            minutes = (time.monotonic() - debut) / 60
+            print(f"[etape2][extraction] progression : {numero}/{len(sources)} source(s), "
+                  f"{minutes:.0f} min, cout estime {_cout_dollars(tokens):.2f} $")
 
     if sources:
         # Verification empirique du cache (shared/prompt-caching.md : "Verifier a partir
@@ -385,7 +364,49 @@ def executer(sources: list[dict]) -> list[dict]:
         print(
             f"[etape2][extraction] cout estime de l'extraction : {_cout_dollars(tokens):.2f} $ "
             f"({tokens['entree']} tokens en entree, {tokens['sortie']} en sortie dont "
-            f"reflexion ; tarifs {MODELE} du 03/12/2026, recherche web non comprise)."
+            f"reflexion ; tarifs {MODELE} du 03/12/2026)."
         )
 
     return etudes
+
+
+def _traiter(source: dict, tokens: dict) -> Optional[dict]:
+    """Extrait une source et la met au format de l'étape 3. Retourne None si la source
+    est écartée (échec ou hors périmètre), toujours avec une ligne de journal. Cumule
+    dans `tokens` la consommation de l'appel."""
+    try:
+        extraite, usage = extraire(source)
+    except ReponseVide as erreur:
+        _cumuler(tokens, erreur.args[1])  # appel payé même sans résultat exploitable
+        print(f"[etape2][extraction] echec pour '{source.get('titre', '?')}' : {erreur.args[0]}")
+        return None
+    except Exception as erreur:
+        print(f"[etape2][extraction] echec pour '{source.get('titre', '?')}' : {erreur}")
+        return None
+
+    _cumuler(tokens, usage)
+
+    if extraite.hors_perimetre:
+        # Exclusion journalisée avec son motif : rien n'est écarté sans trace.
+        print(f"[etape2][extraction] ecarte (hors perimetre) '{source.get('titre', '?')}'"
+              f" : {extraite.motif_exclusion or 'motif non precise'}")
+        return None
+
+    etude = extraite.model_dump(exclude={"hors_perimetre", "motif_exclusion", "contenu_insuffisant"})
+    etude["a_verifier"] = extraite.contenu_insuffisant
+    etude["canal"] = source.get("canal", "")
+
+    doi_source = source.get("doi_url", "")
+    doi_llm = etude["doi_url"]
+    # Garde le DOI/URL d'origine si l'extraction n'en a pas trouve de plus precis.
+    etude["doi_url"] = doi_llm or doi_source
+    # url_source doit etre determine ici, pas au moment de la recherche : c'est le seul
+    # endroit ou l'on sait si le LLM d'extraction a remplace l'URL d'origine par une
+    # autre (auquel cas la fiabilite de l'URL finale ne depend plus du canal de
+    # recherche d'origine, meme pour une etude venue d'une API scientifique).
+    if doi_llm and doi_llm != doi_source:
+        etude["url_source"] = _CLAUDE_LLM
+    else:
+        etude["url_source"] = _API_METIER if source.get("canal") == "api" else _CLAUDE_WEB_SEARCH
+
+    return etude
