@@ -1,19 +1,24 @@
 """Point d'entrée de l'étape 3 — voir docs/etape-3-conception-technique.md."""
 from notion_client import Client
 
-from . import dedoublonnage_existant, ecriture, etat_existant, verification_url
+from . import dedoublonnage_existant, ecriture, verification_url
 
 
-def executer(etudes: list[dict], notion: Client, data_source_id: str) -> None:
+def executer(
+    etudes: list[dict], notion: Client, data_source_id: str,
+    doi_existants: set[str], titres_existants: list[str],
+) -> None:
     """Reçoit la liste dédoublonnée en interne (sortie de l'étape 2), écrit les nouvelles
-    fiches. Un échec isolé d'écriture n'interrompt jamais le run (Décision 4)."""
-    doi_existants, titres_existants = etat_existant.recuperer_etat_existant(notion, data_source_id)
+    fiches. Un échec isolé d'écriture n'interrompt jamais le run (Décision 4).
+
+    L'état de la base (`doi_existants`, `titres_existants`) est lu une seule fois par
+    main.py et partagé avec l'étape 2 (Décision 11 de etape-2-conception-technique.md).
+    Le contrôle ci-dessous reste utile : le titre extrait peut différer du titre brut."""
+    etudes = dedoublonnage_existant.ecarter_deja_presents(
+        etudes, doi_existants, titres_existants, "[etape3][dedoublonnage]")
 
     nb_creees = 0
     for etude in etudes:
-        if dedoublonnage_existant.est_deja_present(etude, doi_existants, titres_existants):
-            print(f"[etape3][dedoublonnage] deja present dans Notion, ecarte : '{etude.get('titre', '?')}'")
-            continue
 
         # Verifie l'URL seulement ici (pas plus tot dans le pipeline) : inutile de faire
         # une requete HTTP sur une etude qui sera de toute facon ecartee comme doublon.

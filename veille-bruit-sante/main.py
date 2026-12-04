@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from notion_client import Client
 
 from etape2_recherche_extraction.main import executer as executer_etape2
+from etape3_integration_notion.etat_existant import recuperer_etat_existant
 from etape3_integration_notion.main import executer as executer_etape3
 from notion_utils import marquer_ajouts_manuels, resoudre_data_source_id
 
@@ -51,10 +52,14 @@ def main() -> None:
     date_depuis = _calculer_date_depuis(notion, data_source_id)
     print(f"[main] recherche depuis le {date_depuis.isoformat()}")
 
-    etudes = executer_etape2(date_depuis)
+    # Etat de la base lu une seule fois, partage par les deux etapes : l'etape 2 s'en sert
+    # pour ne pas extraire (payer) une etude deja en base — Decision 11 de l'etape 2.
+    doi_existants, titres_existants = recuperer_etat_existant(notion, data_source_id)
+
+    etudes = executer_etape2(date_depuis, doi_existants, titres_existants)
     print(f"[main] {len(etudes)} etude(s) retenue(s) apres extraction et dedoublonnage interne")
 
-    executer_etape3(etudes, notion, data_source_id)
+    executer_etape3(etudes, notion, data_source_id, doi_existants, titres_existants)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@
 
 *Validé le 25/09/2026, mis à jour le 30/09/2026 (cadrage de l'artefact, voir
 `etape-5-artefact-synthese-diagbruit.md`) et le 03/12/2026 (recherche API, Décision 9 de
-`etape-2-conception-technique.md`) et le 04/12/2026 (canal web désactivé, Décision 10).
+`etape-2-conception-technique.md`) et le 04/12/2026 (canal web désactivé, Décision 10 ; dédoublonnage avant
+l'extraction, Décision 11).
 Décrit le circuit complet d'un document, du
 scan tous les 15 jours jusqu'à sa mise à disposition. Les étapes en pointillés sont
 décidées mais pas encore codées (voir `FEUILLE_DE_ROUTE.md` à la racine du dépôt).*
@@ -16,13 +17,15 @@ flowchart TD
     WEB -.-> EXTR["Extraction par le LLM<br/>1 appel par document"]
     API --> TRAV{"Bruit au travail ?<br/>règle sur le titre, gratuite"}
     TRAV -->|oui| LOG0["📝 Journal : écarté + mot repéré"]
-    TRAV -->|non| EXTR
+    TRAV -->|non| PREDEDUP{"Doublon ?<br/>dans le run, puis contre Notion<br/>avant l'extraction, gratuit"}
+    PREDEDUP -->|oui| LOG3
+    PREDEDUP -->|non| EXTR
 
     EXTR -->|échec| LOG1["📝 Journal : échec + titre"]
     EXTR --> PERI{"Dans le périmètre ?"}
     PERI -->|"non : hors Europe, bruit professionnel,<br/>protocole sans résultat…"| LOG2["📝 Journal : écarté + raison"]
     PERI -->|"contenu insuffisant"| AVERIF["Mention « à vérifier »"]
-    PERI -->|oui| DEDUP{"Doublon ?<br/>dans le run, puis contre Notion"}
+    PERI -->|oui| DEDUP{"Doublon ?<br/>contrôle de sécurité<br/>sur le titre extrait"}
     AVERIF --> DEDUP
     DEDUP -->|oui| LOG3["📝 Journal : doublon"]
     DEDUP -->|non| QUALIF["Qualification automatique<br/>priorité Haute / À examiner / Faible<br/>nouveauté, reprise_de"]

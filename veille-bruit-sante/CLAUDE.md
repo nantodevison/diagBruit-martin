@@ -42,6 +42,7 @@ persistante du projet (aucun fichier d'état local entre deux runs).
 main.py  (point d'entrée unique, un run hebdomadaire)
   ├─ calcule la date de départ = date_ajout la plus récente dans Notion
   │    (ou aujourd'hui − 10 ans si la base est vide)
+  ├─ lit une seule fois l'état de la base (DOI, titres), partagé par les 2 étapes
   ├─ étape 2 — etape2_recherche_extraction/
   │    recherche_apis.py   OpenAlex + Europe PMC (clé OpenAlex facultative),
   │                        requêtes bruit environnemental ET santé, toutes
@@ -50,8 +51,11 @@ main.py  (point d'entrée unique, un run hebdomadaire)
   │    recherche_web.py    outil web_search d'Anthropic, limité à
   │                        config/domains_whitelist.yaml — DÉSACTIVÉ depuis
   │                        le 04/12/2026 (non appelé, Décision 10 de l'étape 2)
+  │    (main.py)           AVANT l'extraction : doublons du run et sources déjà
+  │                        dans Notion écartés (Décision 11), gratuitement
   │    extraction.py       1 appel Claude par source → EtudeExtraite (Pydantic)
-  │    dedoublonnage.py    doublons internes au run (DOI puis titre ≈ 90 %)
+  │    dedoublonnage.py    doublons internes au run (DOI puis titre ≈ 90 %),
+  │                        appliqué avant puis après l'extraction
   │    qualification.py    règles Python → priorite (Haute / A examiner /
   │                        Faible), nouveaute
   └─ étape 3 — etape3_integration_notion/
@@ -161,5 +165,6 @@ statuts_termines: ✅ Fait, ❌ Annulé, 🗃️ Archivé
   50 résultats lus par API sans pagination, et aucun résumé Europe PMC transmis
   à l'extraction. Les fiches du premier run (août 2026, 10 ans) ne couvrent
   donc que le haut du classement de chaque API.
-- Dédoublonnage (interne et contre Notion) fait après l'extraction : un
-  doublon est extrait, donc payé, avant d'être écarté.
+- Les études jugées hors périmètre ne sont pas mémorisées : si l'une réapparaît
+  dans un run suivant, elle est extraite (payée) à nouveau. Rare en usage normal
+  (seule la journée de jonction entre deux runs se recouvre).

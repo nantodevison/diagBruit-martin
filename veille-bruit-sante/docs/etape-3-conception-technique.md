@@ -14,6 +14,11 @@ def executer(etudes: list[dict], notion: Client, data_source_id: str) -> None:
 
 ## Décision 1 — Un seul appel de lecture, dédoublonnage en mémoire
 
+*Mise à jour du 04/12/2026 : la lecture est désormais faite par `main.py`, une seule
+fois, et son résultat est partagé avec l'étape 2, qui écarte les études déjà en base
+avant l'extraction payante (Décision 11 de `etape-2-conception-technique.md`). Le
+contrôle de l'étape 3 reste, en filet de sécurité.*
+
 ```python
 from notion_client import Client
 

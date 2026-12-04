@@ -263,6 +263,7 @@ que le titre des études venues de cette API.
 **Point d'attention.** Le dédoublonnage interne (Décision 5) et celui contre Notion
 (étape 3) ont lieu **après** l'extraction : un article trouvé par les deux API, ou déjà
 en base, est extrait (et payé) puis écarté. Piste d'économie non traitée ici.
+*Traité le 04/12/2026 : voir Décision 11.*
 
 ## Décision 10 — Canal web désactivé (04/12/2026)
 
@@ -286,6 +287,39 @@ module est conservé, sans être appelé, pour une refonte éventuelle.
 API, pages sans contenu propre) laisserait un canal coûteux, pour un gain incertain. Un
 canal web utile demande que chaque page ait son propre contenu (récupération de la page
 elle-même, par exemple) : c'est une refonte, à décider séparément.
+
+## Décision 11 — Dédoublonner avant l'extraction (04/12/2026)
+
+**Constat.** Les deux dédoublonnages (interne au run, Décision 5 ; contre Notion,
+Décision 2 de l'étape 3) avaient lieu après l'extraction : un article trouvé par
+OpenAlex et Europe PMC, ou déjà en base, était extrait — donc payé — puis écarté.
+
+**Décisions.**
+1. `dedoublonner()` est appliqué aussi aux **sources brutes**, avant l'extraction. Les
+   sources brutes ont déjà `titre`, `doi_url` et `canal`, au même format pour les deux
+   API.
+2. Les sources **déjà présentes dans Notion** sont écartées avant l'extraction, avec
+   `ecarter_deja_presents()` (`etape3_integration_notion/dedoublonnage_existant.py`).
+3. Les deux contrôles d'après l'extraction **restent**, gratuits, en filet de sécurité :
+   le titre extrait par le LLM, celui écrit dans Notion, peut différer un peu du titre
+   brut.
+4. Chaque source écartée est journalisée (préfixe `[etape2][avant extraction]`), avec
+   un total « N source(s) à extraire sur M trouvée(s) ».
+5. Entre deux doublons du même canal, on garde la source au **résumé brut le plus
+   long** (plus de matière pour l'extraction), et non plus simplement la première.
+
+**Architecture.** L'état de la base est lu une seule fois par `main.py`, puis transmis
+aux deux étapes. L'étape 2 reçoit deux listes (DOI, titres) sans dépendre elle-même de
+Notion, et la base n'est lue qu'une fois par run.
+
+**Pourquoi pas une lecture de Notion dans l'étape 2 :** elle aurait rendu l'étape 2
+dépendante de Notion et fait lire la base deux fois par run.
+
+**Mesure gratuite (04/12/2026, même fenêtre que le run de contrôle, depuis le 26/08) :**
+214 sources trouvées, 35 doublons entre API et 76 déjà en base écartés, 103 sources à
+extraire. Ces 103 sont surtout les études jugées hors périmètre le 03/12, qui ne sont
+pas mémorisées (aucun état local entre deux runs) : en usage normal, la fenêtre de
+recherche avance à chaque run et ce cas se limite à la journée de jonction.
 
 ## Dépendances retenues
 

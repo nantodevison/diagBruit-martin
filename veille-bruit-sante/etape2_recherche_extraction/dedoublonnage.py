@@ -35,11 +35,22 @@ def titres_similaires(titre_a: str, titre_b: str) -> bool:
     return fuzz.ratio(titre_a, titre_b) >= SEUIL_SIMILARITE_TITRE
 
 
-def dedoublonner(etudes: list[dict]) -> list[dict]:
-    """Dédoublonnage interne au run. En cas de doublon entre les deux canaux, l'étude
-    issue du canal API scientifiques est conservée en priorité (métadonnées structurées,
-    DOI systématique) — voir etape-2-conception-technique.md, Décision 5."""
-    etudes_triees = sorted(etudes, key=lambda e: e.get("canal") != "api")
+def dedoublonner(etudes: list[dict], etiquette: str = "[etape2][dedoublonnage]") -> list[dict]:
+    """Dédoublonnage interne au run. Appelé deux fois (Décision 11 de
+    etape-2-conception-technique.md) : sur les sources brutes, avant l'extraction payante,
+    puis sur les études extraites, en filet de sécurité (le titre extrait par le LLM peut
+    différer un peu du titre brut). `etiquette` distingue les deux passages dans le journal.
+
+    Entre deux doublons, on garde :
+    1. celui du canal API scientifiques (métadonnées structurées, DOI systématique —
+       Décision 5) ;
+    2. à canal égal, celui dont le résumé brut est le plus long, pour donner plus de
+       matière à l'extraction (cas typique : même article chez OpenAlex et Europe PMC).
+    Après l'extraction, `resume_brut` n'existe plus : seul le critère 1 joue."""
+    etudes_triees = sorted(
+        etudes,
+        key=lambda e: (e.get("canal") != "api", -len(e.get("resume_brut") or "")),
+    )
 
     retenues: list[dict] = []
     doi_vus: set[str] = set()
@@ -52,10 +63,10 @@ def dedoublonner(etudes: list[dict]) -> list[dict]:
         # Chaque doublon écarté est journalisé : rien n'est écarté sans trace
         # (docs/workflow-veille.md).
         if doi and doi in doi_vus:
-            print(f"[etape2][dedoublonnage] doublon (meme DOI/URL) ecarte : '{etude.get('titre', '?')}'")
+            print(f"{etiquette} doublon (meme DOI/URL) ecarte : '{etude.get('titre', '?')}'")
             continue
         if any(titres_similaires(titre, t) for t in titres_vus):
-            print(f"[etape2][dedoublonnage] doublon (titre similaire) ecarte : '{etude.get('titre', '?')}'")
+            print(f"{etiquette} doublon (titre similaire) ecarte : '{etude.get('titre', '?')}'")
             continue
 
         retenues.append(etude)
