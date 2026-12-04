@@ -219,3 +219,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Ajouts du 04/12/2026 (import de la veille et du POC PLU)
+**/.env.*
+!**/.env.example
+*.bak-*
+# Exports locaux de la base Notion (veille bruit-sante)
+veille-bruit-sante/analyse_relecture/export/
