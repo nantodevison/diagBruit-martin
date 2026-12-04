@@ -16,13 +16,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Rythme de 15 jours (Décision 5 de docs/etape-5-conception-technique.md) : GitHub
+      # ne sait pas planifier « tous les 15 jours », le cron reste donc hebdomadaire et la
+      # veille payante ne tourne que les semaines ISO paires. Un lancement manuel
+      # (workflow_dispatch) tourne toujours.
+      - name: Semaine ISO paire ?
+        id: semaine
+        run: |
+          semaine=$(date -u +%V)
+          # 10# : lit "08" et "09" en base 10 (sinon bash les prend pour de l'octal)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $((10#$semaine % 2)) -eq 0 ]; then
+            echo "Semaine ISO $semaine (${{ github.event_name }}) : veille lancee."
+            echo "lancer=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Semaine ISO $semaine impaire : pas de veille cette semaine (rythme de 15 jours)."
+            echo "lancer=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.semaine.outputs.lancer == 'true'
         with:
           python-version: "3.12"
 
       - run: pip install -r requirements.txt
+        if: steps.semaine.outputs.lancer == 'true'
 
       - run: python main.py
+        if: steps.semaine.outputs.lancer == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}

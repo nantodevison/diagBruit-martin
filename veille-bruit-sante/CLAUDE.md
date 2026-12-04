@@ -92,8 +92,10 @@ python -m etape1_base_notion.creer_base_notion <id_page_parente>   # une seule f
 ```
 
 Pas de tests automatisés pour l'instant. Automatisation :
-`.github/workflows/veille-bruit-sante.yml` (lundi 6 h UTC, déclenchement manuel
-possible ; plus de déclenchement à chaque push sur `main` depuis le 03/12/2026).
+`.github/workflows/veille-bruit-sante.yml` : cron chaque lundi 6 h UTC, mais
+`main.py` ne tourne que les **semaines ISO paires** (rythme de 15 jours, depuis le
+04/12/2026) ; un lancement manuel tourne toujours. Plus de déclenchement à chaque
+push sur `main` depuis le 03/12/2026.
 
 ## Règles de travail
 

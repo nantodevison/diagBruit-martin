@@ -88,6 +88,10 @@ Case à cocher, jamais écrite par le script. Affichée dans la section « Reten
 
 ## Décision 5 — Rythme de 15 jours : semaine ISO paire, et plus de déclencheur `push`
 
+*Lot 3 réalisé : déclencheur `push` retiré le 03/12/2026, parité de semaine codée le
+04/12/2026 dans `.github/workflows/veille-bruit-sante.yml` (étape « Semaine ISO
+paire ? »). La génération de la page chaque semaine viendra avec le lot 4.*
+
 - Le cron reste hebdomadaire (`0 6 * * 1`) : GitHub ne sait pas planifier « tous les 15 jours ».
 - Une étape du workflow calcule le numéro de semaine ISO (`date +%V`) ; `main.py` ne tourne que **les semaines paires**. Un lancement manuel (`workflow_dispatch`) tourne toujours.
 - La génération de la page (Décision 6), gratuite, tourne **chaque semaine**, pour que les « Retenus » cochés entre deux runs apparaissent sans attendre.
