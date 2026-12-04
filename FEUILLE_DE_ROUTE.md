@@ -11,12 +11,12 @@ décisions. Gardez-le court.
 
 <!-- début kanban : section régénérée par taches.py, ne pas modifier à la main -->
 ## Kanban (Grist)
-_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-04 11:43_
+_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-04 13:56_
 
 ### 🖐️ À faire
 - [ ] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
 - [ ] #252 Artefact lot 4 : script de génération de la page HTML (Jinja2) (Haute, EPIC « Veille-Santé »)
-- [ ] #253 Artefact lot 5 : publication sur GitHub Pages du fork (Haute, EPIC « Veille-Santé »)
+- [ ] #253 Artefact lot 5 : publication sur GitHub Pages de diagBruit-martin (Haute, EPIC « Veille-Santé »)
 - [ ] #285 PLU : question à l'équipe de dev sur la séparation des géométries Box préprod/prod, et chargement du 067 en préprod pour l'ATIP (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #286 PLU : après les retours de l'ATIP, envoi et publication en prod, liens Legifrance (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #287 PLU : proposition automatique des slugs et contrôle dès la saisie (maillon faible) (Haute, EPIC « Urbanisme-PLU »)
@@ -45,8 +45,39 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 
 ## Veille bruit-santé (`veille-bruit-sante/`)
 
+### Où on en est (04/12/2026)
+- Le pipeline fonctionne de bout en bout (run de contrôle du 03/12, canal API seul).
+- La veille vit dans l'atelier `diagBruit-martin` ; le fork est nettoyé (plus de branche,
+  de secret ni de worktree de la veille).
+- **Le cron est désactivé à la main** sur `diagBruit-martin` jusqu'à la livraison du lot 2 :
+  tant qu'il reste coupé, la base ne s'enrichit pas et le prochain run sera un rattrapage
+  (plus coûteux) depuis le 03/12.
+
+### Prochaines étapes (ordre retenu le 04/12)
+1. **Relire les 76 fiches du run de contrôle** dans Notion (à faire par Martin ; pas de
+   carte Grist).
+2. **#250 — lot 2** : colonnes `verdict` (proposé par le LLM à l'extraction) et
+   `piste_actualite` (cochée à la main).
+3. **Réactiver le cron** du workflow `veille-bruit-sante.yml` sur `diagBruit-martin`.
+4. **#252 — lot 4** : génération de la page HTML (Jinja2).
+5. **#253 — lot 5** : publication sur GitHub Pages de `diagBruit-martin`.
+
+En parallèle, selon le temps : #257 (coût de l'extraction), #258 (place du canal web, donc
+de la littérature grise), #283 (rattrapage 2016-2026).
+
 ### Historique (fait)
 <!-- Les tâches ouvertes sont suivies dans Grist (kanban ci-dessus) depuis le 18/11/2026. -->
+
+#### Fiabilisation du pipeline et passage dans l'atelier
+- 18/11–03/12 — Recherche API corrigée (#263) : requêtes resserrées, pagination
+  jusqu'à un plafond, clé OpenAlex, résumés Europe PMC transmis à l'extraction.
+- 03/12 — Run de contrôle (#254) depuis le 26/08 : 6,35 $, 76 fiches du canal API
+  (dont 35 Haute) ; 172 fiches vides du canal web mises à la corbeille, canal désactivé.
+- 04/12 — Doublons écartés avant l'extraction payante (#282) ; run une semaine ISO
+  sur deux et plus de déclenchement par push (#251) ; progression journalisée.
+- 04/12 — Import dans `diagBruit-martin` avec l'historique (PR #4), secrets recréés ;
+  nettoyage du fork : secrets de la veille supprimés, branches et worktree locaux
+  retirés, `main` local du clone de l'équipe recalé sur `upstream/main`.
 
 #### Artefact de synthèse (étape 5)
 - 30/09 — Cadrage → `docs/etape-5-artefact-synthese-diagbruit.md` ; support
@@ -113,8 +144,10 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - 2026-09-30 — Support hybride : « À trier » en vue Notion, état des
   connaissances + « Retenus » en page HTML publique sur GitHub Pages du
   fork — rendu visuel pour le contenu validé, rien de non relu en public.
+  *(Lieu remplacé le 04/12 : Pages de `diagBruit-martin`, voir plus bas.)*
 - 2026-09-30 — La veille tourne sur le fork, pas sur le dépôt `betagouv` —
   secrets, planification et Pages au même endroit, sans droits d'organisation.
+  *(Remplacé le 04/12 : la veille tourne dans `diagBruit-martin`.)*
 - 2026-09-30 — Le socle décrit les effets sur la santé, pas les moyens d'y
   remédier — le contenu reste factuel ; les recommandations d'action (isolation,
   aménagement) n'y ont pas leur place.
