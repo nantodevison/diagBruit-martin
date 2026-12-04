@@ -1,0 +1,734 @@
+# =============================================================================
+# Socle « état des connaissances » — impact du bruit sur la santé
+# =============================================================================
+#
+# À quoi sert ce fichier ?
+#   C'est la base rédigée et validée à la main de la vision « état des
+#   connaissances » de l'artefact de synthèse (voir
+#   docs/etape-5-artefact-synthese-diagbruit.md). Le script de génération de la
+#   page HTML le lira tel quel ; les documents nouveaux de la base Notion s'y
+#   rattachent par leur effet (colonne domaine_sante).
+#
+# Comment le relire ?
+#   - Un bloc par effet sur la santé (section « effets »), un encadré « À ne pas
+#     confondre » (effets auditifs) et des pistes émergentes.
+#   - Chaque chiffre porte une « verification » :
+#       a_faire  : repris d'une fiche Notion (donc extrait par le LLM) ou de
+#                  connaissances générales ; à contrôler dans le document source ;
+#       fait     : retrouvé mot pour mot dans le document source. La vérification
+#                  est faite par un script (téléchargement + recherche de texte,
+#                  sans LLM) ou à la main ; « citation » reprend l'extrait exact.
+#     Et une « origine » :
+#       fiche_notion         : présent dans le résultat clé d'une fiche de la base ;
+#       connaissance_generale : absent de la base, ajouté par le rédacteur — à
+#                               sourcer avant publication ;
+#       source_directe       : lu directement dans le document source lors de
+#                               la vérification (absent de la fiche Notion).
+#   - Rien n'est publié tant que « statut » (en tête) vaut « brouillon ».
+#
+# Comment le faire évoluer ?
+#   Toute modification passe par un commit : l'historique Git sert de trace des
+#   validations et des révisions. Incrémenter « version » et « date_revision ».
+# =============================================================================
+
+version: "1.1"
+statut: valide               # brouillon | valide
+date_redaction: 2026-09-30
+date_revision: 2026-11-17    # date de la dernière révision validée
+redige_par: premier jet Claude, à partir de l'export de la base Notion du 30/09/2026
+valide_par: Martin Schoreisz # validation effet par effet, 30/09 et 02/10/2026 ; v1.1 (chiffre gêne) le 17/11/2026
+
+# -----------------------------------------------------------------------------
+# Échelle des niveaux de preuve
+# -----------------------------------------------------------------------------
+# On ne crée pas de critères maison : le niveau affiché reprend l'appréciation
+# des institutions (OMS 2018, qui utilise la méthode GRADE, et ANSES), complétée
+# par les méta-analyses récentes quand elles la font évoluer.
+niveaux_de_preuve:
+  demontre:
+    libelle: Effet démontré
+    definition: >-
+      Les grandes synthèses (OMS, ANSES) concluent à un lien avec des preuves de
+      qualité modérée à élevée, et une relation dose-effet est établie : plus le
+      bruit est fort, plus le risque augmente.
+  probable:
+    libelle: Effet probable
+    definition: >-
+      Des études solides vont dans le même sens, mais les synthèses jugent les
+      preuves encore limitées (qualité faible, résultats pas toujours concordants).
+  debattu:
+    libelle: Effet débattu
+    definition: >-
+      Des études suggèrent un lien, d'autres non ; les synthèses ne permettent pas
+      de conclure. À suivre dans la veille.
+
+# -----------------------------------------------------------------------------
+# Chiffres clés à l'échelle européenne (tous effets confondus)
+# -----------------------------------------------------------------------------
+# mise_en_avant validée le 02/10/2026 : la part d'Européens exposés et les décès
+# ; les années de vie (peu parlantes) et le coût passent dans le détail.
+chiffres_europe:
+  - libelle: Européens exposés à un bruit des transports nocif pour la santé
+    valeur: "plus d'1 sur 5 (seuils européens), près d'1 sur 3 (seuils de l'OMS)"
+    mise_en_avant: true
+    source: aee-2025-synthese
+    origine: source_directe
+    verification: fait
+    citation: "over 20% of Europeans — more than one in five — are exposed to harmful transport noise levels. When measured against stricter World Health Organization (WHO) recommendations, this figure rises to over 30%, or nearly one in three citizens."
+  - libelle: Décès prématurés par an liés au bruit des transports (Europe, 2021)
+    valeur: "73 000"
+    mise_en_avant: true
+    source: aee-2025-synthese
+    origine: fiche_notion
+    verification: fait
+    citation: "Chronic exposure to noise from transport contributes to 73,000 premature deaths annually in Europe"
+    note: >-
+      Incohérence levée le 30/09/2026 : la page du rapport AEE donne bien 73 000
+      décès, 49 000 cas cardiovasculaires et 23 000 cas de diabète. L'éditorial
+      du European Heart Journal (66 000 / 50 000 / 22 000) cite donc d'autres
+      chiffres, peut-être une version antérieure : ne pas le reprendre.
+  - libelle: Personnes exposées au-delà de 55 dB Lden (seuil de la directive européenne)
+    valeur: "92 millions (route), 18 millions (train), 2,6 millions (avion)"
+    mise_en_avant: false
+    source: aee-2025-synthese
+    origine: source_directe
+    verification: fait
+    citation: "Road traffic […] exposing an estimated 92 million people to levels above the END threshold of 55 dB […] compared to 18 million affected by rail traffic and 2.6 million by aircraft noise"
+    note: >-
+      Remplace « 112 à 150 millions » de la fiche Notion, introuvable sur la
+      page du rapport. La page indique aussi que, rapportée aux valeurs guides
+      de l'OMS, la part d'Européens exposés dépasse 30 % (« près d'un sur trois »).
+  - libelle: Années de vie en bonne santé perdues chaque année
+    valeur: "1,5 million"
+    mise_en_avant: false
+    source: aee-2025-synthese
+    origine: fiche_notion
+    verification: fait
+    citation: "results in the loss of 1.5 million healthy life years annually in Europe"
+  - libelle: Coût économique annuel
+    valeur: "au moins 100 milliards d'euros (environ 0,6 % du PIB)"
+    mise_en_avant: false
+    source: aee-2025-synthese
+    origine: fiche_notion
+    verification: fait
+    citation: "an annual economic cost of at least EUR 100 billion, representing around 0.6% of the region's gross domestic product"
+
+# -----------------------------------------------------------------------------
+# Valeurs guides de l'OMS (2018) — niveaux au-delà desquels un effet sur la
+# santé est établi. Exprimées avec les indicateurs des cartes de bruit, donc
+# directement comparables aux données utilisées par diagBruit.
+# -----------------------------------------------------------------------------
+# Vérifié le 02/10/2026 dans le résumé exécutif officiel (PDF déposé dans la
+# fiche Notion, lu par script). force : « forte » ou « conditionnelle », selon
+# la qualité des preuves jugée par l'OMS.
+valeurs_guides_oms_2018:
+  source: oms-2018-lignes-directrices
+  valeurs:
+    - source_bruit: Trafic routier
+      lden_db: 53
+      lnight_db: 45
+      force: forte
+      origine: fiche_notion
+      verification: fait
+      citation: "the GDG strongly recommends reducing noise levels produced by road traffic below 53 decibels (dB) Lden […] during night time below 45 dB Lnight"
+    - source_bruit: Trafic ferroviaire
+      lden_db: 54
+      lnight_db: 44
+      force: forte
+      origine: fiche_notion
+      verification: fait
+      citation: "reducing noise levels produced by railway traffic below 54 dB Lden […] during night time below 44 dB Lnight"
+    - source_bruit: Trafic aérien
+      lden_db: 45
+      lnight_db: 40
+      force: forte
+      origine: fiche_notion
+      verification: fait
+      citation: "reducing noise levels produced by aircraft below 45 dB Lden […] during night time below 40 dB Lnight"
+    - source_bruit: Éoliennes
+      lden_db: 45
+      lnight_db: null      # aucune recommandation de nuit : preuves trop faibles
+      force: conditionnelle
+      origine: connaissance_generale
+      verification: fait
+      citation: "conditionally recommends reducing noise levels produced by wind turbines below 45 dB Lden […] No recommendation is made for average night noise exposure Lnight of wind turbines. The quality of evidence of night-time exposure to wind turbine noise is too low to allow a recommendation."
+    - source_bruit: Loisirs (concerts, casques…)
+      valeur: "70 dB LAeq sur 24 h, moyenne annuelle de toutes les sources de loisirs"
+      force: conditionnelle
+      origine: connaissance_generale
+      verification: fait
+      citation: "conditionally recommends reducing the yearly average from all leisure noise sources combined to 70 dB LAeq,24h"
+
+# -----------------------------------------------------------------------------
+# Effets sur la santé
+# -----------------------------------------------------------------------------
+# alias_domaine_sante : étiquettes actuellement présentes dans la colonne
+# domaine_sante de Notion qui relèvent de cet effet. Sert au nettoyage de la
+# colonne (prérequis) puis au rattachement automatique des documents nouveaux.
+effets:
+
+  - id: cardiovasculaire
+    etiquette_notion: Cardiovasculaire       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Maladies cardiovasculaires
+    niveau_preuve: demontre
+    justification_niveau: >-
+      L'OMS (2018) juge de qualité élevée les preuves reliant le bruit routier aux
+      cardiopathies ischémiques ; la méta-analyse qui actualise ce travail en 2025
+      confirme le lien pour la route et le rail, plus fragile pour l'avion. Pour l'hypertension, l'AVC et la
+      fibrillation atriale, le lien est plus récent ou moins net : effet probable.
+    # Niveau de preuve détaillé : l'effet est « démontré » dans son ensemble,
+    # mais pas pour toutes les maladies qu'il recouvre (validé le 30/09/2026).
+    sous_effets:
+      - nom: Infarctus et autres maladies des artères du cœur
+        terme_technique: cardiopathie ischémique
+        niveau_preuve: demontre
+      - nom: Hypertension, AVC, troubles du rythme cardiaque
+        terme_technique: hypertension artérielle, accident vasculaire cérébral, fibrillation atriale
+        niveau_preuve: probable
+    en_bref: >-
+      Vivre durablement exposé au bruit des transports augmente le risque de
+      maladies du cœur, notamment d'infarctus. Le bruit agit comme un stress
+      chronique, y compris pendant le sommeil, même quand on croit s'y être habitué.
+    chiffres_cles:
+      - texte: >-
+          +8 % de risque d'infarctus et d'autres maladies des artères du cœur
+          pour chaque hausse de 10 dB Lden du bruit routier (OMS, 2018).
+        source: oms-2018-revue-cardio
+        origine: fiche_notion
+        verification: fait
+        citation: "Combining the results of 7 longitudinal studies revealed a Relative Risk (RR) of 1.08 (95% CI: 1.01–1.15) per 10 dB (LDEN) […] We rated the quality of this evidence as high."
+      - texte: >-
+          Actualisation 2025 : +2 % de risque de maladie cardiaque et +3 % de
+          mortalité cardiaque par 10 dB Lden de bruit routier ; +7 % de mortalité
+          cardiaque par 10 dB de bruit aérien.
+        source: revisite-oms-2025
+        origine: fiche_notion
+        verification: fait
+        citation: "road traffic […] heart disease incidence (RR = 1.02 [1.01 to 1.04]) […] road, rail and aircraft noise exposure and heart disease mortality (RR = 1.03 [1.01 to 1.05]; RR = 1.02 [1.02 to 1.03]; RR = 1.07 [1.01 to 1.14], per 10 dB increase in Lden)"
+        # Décision du 30/09/2026 : montrer les deux chiffres (OMS 2018 et 2025).
+        presentation: >-
+          Chiffres plus faibles que ceux de l'OMS 2018, obtenus avec beaucoup
+          plus d'études (7 études en 2018) : ils montrent que la recherche affine
+          ses estimations. L'effet lui-même n'est pas remis en cause.
+        attention: >-
+          Pour l'avion, l'article précise que l'estimation retombe à 1,00 (aucun
+          effet mesurable) quand on retire les études à petite échelle : le +7 %
+          aérien est fragile, ne pas le mettre en avant.
+      - texte: >-
+          49 000 nouveaux cas de maladies cardiovasculaires par an en Europe
+          attribués au bruit des transports (2021).
+        source: aee-2025-synthese
+        origine: fiche_notion
+        verification: fait
+        citation: "around 49,000 new cardiovascular disease cases"
+    references: [oms-2018-revue-cardio, revisite-oms-2025, meta-route-cardio-2025, umbrella-2023, aee-2025-synthese]
+    pourquoi_important: >-
+      Les maladies cardiovasculaires sont la première cause de décès en Europe ;
+      le bruit des transports en est un facteur de risque à part entière,
+      distinct de la pollution de l'air.
+    points_de_vigilance:
+      - >-
+        Les hausses de risque par personne sont modestes (quelques %), mais elles
+        touchent des dizaines de millions de personnes : c'est l'effet de masse
+        qui fait l'enjeu de santé publique. Le dire pour éviter tout
+        catastrophisme comme toute minimisation.
+      - Le bruit et la pollution de l'air vont souvent ensemble ; les études récentes tiennent compte des deux.
+    alias_domaine_sante: [maladies cardiovasculaires, Cardiovasculaire, effets cardiovasculaires, santé cardiovasculaire, infarctus du myocarde, cardiopathie ischémique, hypertension, accident vasculaire cérébral, système cardiovasculaire, facteurs de risque cardiovasculaire, fibrillation atriale, athérosclérose coronarienne, troubles cardiovasculaires, cardiovascular effects, santé cardiométabolique, risque cardiométabolique]
+
+  - id: sommeil
+    etiquette_notion: Sommeil       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Troubles du sommeil
+    niveau_preuve: demontre
+    justification_niveau: >-
+      Revue systématique de l'OMS (2018, 74 études) : preuves de qualité modérée
+      pour les réveils mesurés et les troubles du sommeil déclarés. L'ANSES
+      (2013) retient les perturbations du sommeil parmi les quatre effets
+      disposant de relations dose-effet solides.
+    en_bref: >-
+      Le bruit nocturne réveille ou allège le sommeil, souvent sans qu'on s'en
+      souvienne. À long terme, ce sommeil dégradé pèse sur la santé du cœur, la
+      concentration et le moral.
+    # mise_en_avant : true = chiffre affiché en premier ; false = réservé au
+    # détail, pour le lecteur qui veut approfondir (validé le 30/09/2026).
+    chiffres_cles:
+      - texte: >-
+          Réveils mesurés pendant le sommeil : chaque hausse de 10 dB du bruit
+          maximal dans la chambre augmente la probabilité de réveil (rapport de
+          cotes 1,35), de la même façon pour la route, le train et l'avion.
+        mise_en_avant: true
+        source: oms-2018-revue-sommeil
+        origine: source_directe
+        verification: fait
+        citation: "the unadjusted odds ratio for the probability of awakening for a 10 dBA increase in the indoor Lmax was significant for aircraft (1.35), road (1.36), and rail (1.35) noise"
+      - texte: >-
+          4,6 millions d'Européens souffrent de troubles sévères du sommeil dus
+          au bruit des transports.
+        mise_en_avant: true
+        source: aee-2025-synthese
+        origine: fiche_notion
+        verification: fait
+        citation: "approximately 4.6 million suffer from severe sleep disturbances"
+      - texte: >-
+          Chaque hausse de 10 dB du bruit routier la nuit (Lnight, en façade)
+          double environ le risque de sommeil fortement perturbé (rapport de
+          cotes 2,13 ; 1,94 pour l'avion ; 3,06 pour le train).
+        mise_en_avant: false
+        source: oms-2018-revue-sommeil
+        origine: fiche_notion
+        verification: fait
+        citation: "The odds ratio for the percent highly sleep disturbed for a 10 dB increase in Lnight was significant for aircraft (1.94), road (2.13), and rail (3.06) noise when the question referred to noise, but non-significant for aircraft (1.17), road (1.09) […] when it did not"
+        attention: >-
+          Ces chiffres valent quand on demande aux gens si le BRUIT perturbe leur
+          sommeil ; quand la question ne mentionne pas le bruit, l'effet n'est
+          plus significatif. Les réveils mesurés pendant le sommeil (rapport de
+          cotes de 1,35 par 10 dB de bruit maximal dans la chambre, identique pour
+          route, rail et avion) sont un appui plus objectif.
+      - texte: >-
+          L'OMS (2018) recommande que le bruit nocturne reste sous 45 dB Lnight
+          pour la route, 44 pour le train et 40 pour l'avion.
+        mise_en_avant: false
+        source: oms-2018-lignes-directrices
+        origine: fiche_notion
+        verification: fait        # voir les citations de valeurs_guides_oms_2018
+        # Décision du 30/09/2026 : seules les valeurs OMS 2018 sont citées
+        # (la valeur guide unique de 2009, 40 dB, est écartée).
+    references: [oms-2018-revue-sommeil, oms-2018-lignes-directrices, anses-2013, aee-2025-synthese]
+    # Le socle décrit les effets sur la santé, pas les moyens d'y remédier
+    # (décision du 30/09/2026).
+    pourquoi_important: >-
+      Le sommeil est le moment où le bruit fait le plus de dégâts, et celui où
+      l'on s'en protège le moins.
+    points_de_vigilance:
+      - >-
+        Le chiffre élevé du train (3,06) ne vaut que pour la gêne du sommeil
+        déclarée quand la question porte sur le bruit : ne pas le présenter
+        comme « le train est le plus nocif pour le sommeil ».
+    alias_domaine_sante: [troubles du sommeil, Sommeil, qualité du sommeil, insomnie chronique, sleep disturbance]
+
+  - id: gene
+    etiquette_notion: Gene       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Gêne
+    niveau_preuve: demontre
+    justification_niveau: >-
+      Effet le mieux documenté et le plus constant. La revue de l'OMS (2018, 57
+      études combinées) juge les preuves modérées pour l'avion et le train,
+      faibles pour la route et les éoliennes. L'ANSES (2013) le retient parmi
+      les quatre effets à relation dose-effet solide ; même pour les éoliennes,
+      où les autres effets restent incertains, la gêne augmente nettement avec
+      le niveau sonore (revue RIVM 2021).
+    en_bref: >-
+      La gêne n'est pas un simple désagrément : l'OMS la considère comme un effet
+      sur la santé à part entière, car elle traduit un stress répété qui dégrade
+      la qualité de vie.
+    chiffres_cles:
+      - texte: Près de 17 millions d'Européens souffrent d'une gêne chronique due au bruit des transports.
+        source: aee-2025-synthese
+        origine: fiche_notion
+        verification: fait
+        citation: "Almost 16.9 million Europeans experience long-term annoyance due to noise from transport"
+      - texte: >-
+          À niveau de bruit égal, les études récentes comptent plus de personnes
+          fortement gênées que les études plus anciennes.
+        mise_en_avant: false
+        source: oms-2018-revue-gene
+        origine: source_directe
+        verification: fait
+        citation: "The increase of %HA in newer studies of aircraft, road and railway noise at comparable Lden levels of earlier studies point to the necessity of adjusting noise limit recommendations."
+      # Ajouté et validé le 17/11/2026 (version 1.1).
+      # Vérifié par script dans le texte intégral (PMC5750957). Rapports de cotes
+      # par +10 dB Lden : avion 3,4 (données observées) à 4,8 (modélisées),
+      # route 2,7 à 3,0, train 3,4 (4,0 sans l'étude japonaise Shinkansen).
+      - texte: >-
+          Chaque hausse de 10 dB du bruit multiplie environ par 3 la « chance »
+          d'être fortement gêné (rapport de cotes) pour la route et le train,
+          et par 3 à 5 pour l'avion.
+        mise_en_avant: false
+        source: oms-2018-revue-gene
+        origine: fiche_notion
+        verification: fait
+        citation: "the chance to be highly annoyed by aircraft noise is roughly between three to five times higher when the noise level increases by 10 dB […] the odds or chance to be highly annoyed is about three times higher when the road traffic noise level increases by 10 dB. […] the chance to be highly annoyed is more than three times higher when the railway noise level increases from 50 to 60 dB."
+        attention: >-
+          C'est la cote (rapport « gênés / non gênés ») qui est multipliée, pas
+          le nombre de personnes gênées : ne pas écrire « 3 à 5 fois plus de
+          personnes gênées ». Les auteurs signalent aussi de grands écarts
+          entre études.
+    references: [oms-2018-revue-gene, anses-2013, eoliennes-rivm-2021, aee-2025-synthese]
+    pourquoi_important: >-
+      C'est l'effet qui touche le plus de monde : des millions d'Européens, bien
+      au-delà des seuls cas de maladie.
+    points_de_vigilance:
+      - >-
+        La revue OMS sur la gêne (Guski et al.) a été ajoutée au socle le
+        30/09/2026, puis à la base Notion le même jour (fiche ajoutée à la main).
+    alias_domaine_sante: [gêne (annoyance), gêne/annoyance, gêne sonore, gêne sonore (annoyance), gêne due au bruit, gêne, annoyance, sensibilisation au bruit, sensibilité au bruit]
+
+  - id: apprentissage_enfant
+    etiquette_notion: Enfant       # thème enfants : apprentissages + autres effets chez l'enfant (etape-5-conception-technique.md, Décision 1)
+    nom: Apprentissages chez l'enfant
+    niveau_preuve: demontre
+    justification_niveau: >-
+      La revue de l'OMS (2018) juge les preuves de qualité modérée pour l'effet
+      du bruit des avions sur la compréhension en lecture et la mémoire à long
+      terme, et faibles à très faibles pour la route, le train et les autres
+      capacités (attention, raisonnement). L'ANSES (2013) retient les troubles
+      de l'apprentissage scolaire parmi les quatre effets à relation dose-effet
+      solide, surtout pour le bruit aérien autour des écoles.
+    # Niveau de preuve détaillé (validé le 02/10/2026).
+    sous_effets:
+      - nom: Lecture et mémoire, bruit des avions
+        terme_technique: compréhension en lecture, mémoire à long terme
+        niveau_preuve: demontre
+      - nom: Autres capacités, bruit de la route et du train
+        terme_technique: attention, fonctions exécutives
+        niveau_preuve: debattu
+    en_bref: >-
+      Les enfants exposés au bruit, en particulier celui des avions à l'école,
+      apprennent moins bien à lire et retiennent moins bien ce qu'ils lisent.
+    chiffres_cles:
+      - texte: >-
+          Plus d'un demi-million d'enfants en Europe ont des difficultés de
+          lecture dues au bruit des transports.
+        mise_en_avant: true
+        source: aee-2025-synthese
+        origine: source_directe
+        verification: fait
+        citation: "It is estimated that over half a million children in Europe experience reading difficulties […] due to transport noise."
+    references: [oms-2018-revue-cognition, anses-2013, etude-ce2-2014, anses-aerien-2020, aee-2025-synthese]
+    pourquoi_important: >-
+      Les enfants sont particulièrement sensibles au bruit : l'effet touche les
+      apprentissages, à un âge où ils sont déterminants.
+    points_de_vigilance:
+      - >-
+        L'AEE attribue le demi-million d'enfants au bruit des transports en
+        général, alors que les preuves solides de l'OMS portent surtout sur les
+        avions : ne pas écrire que la route nuit à la lecture de 500 000 enfants.
+      - >-
+        La revue OMS sur la cognition (Clark et Paunovic) a été ajoutée au socle
+        le 02/10/2026, puis à la base Notion le même jour (fiche ajoutée à la main).
+    alias_domaine_sante: [effets cognitifs chez l'enfant, troubles cognitifs chez l'enfant, développement cognitif, développement cognitif de l'enfant, développement cognitif chez l'enfant, fonctions cognitives chez l'enfant, cognition chez l'enfant, performance scolaire, cognitif, Cognition, troubles cognitifs, fonctions cognitives, santé cognitive]
+
+  - id: metabolique
+    etiquette_notion: Metabolique       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Diabète et troubles métaboliques
+    niveau_preuve: probable
+    justification_niveau: >-
+      L'OMS (2018) jugeait les preuves de qualité faible à très faible. Depuis,
+      l'AEE intègre le diabète de type 2 dans ses estimations de cas attribuables
+      au bruit, et une cohorte française de 2026 (E3N, 18 926 femmes) confirme le
+      lien pour le bruit routier, pas pour le train ni l'avion.
+    en_bref: >-
+      Le bruit routier semble augmenter le risque de diabète de type 2, sans doute
+      via le stress et un sommeil dégradé. Le lien est de mieux en mieux étayé
+      mais pas encore établi avec certitude.
+    chiffres_cles:
+      - texte: 23 000 nouveaux cas de diabète de type 2 par an en Europe attribués au bruit des transports (2021).
+        mise_en_avant: true
+        source: aee-2025-synthese
+        origine: fiche_notion
+        verification: fait
+        citation: "23,000 cases of type 2 diabetes"
+      # Décision du 02/10/2026 : chiffres du modèle principal (résumé de
+      # l'étude), les plus prudents. Remplace la « cohorte danoise » de la revue
+      # de 2018, invérifiable dans sa source.
+      - texte: >-
+          Dans une cohorte de femmes françaises, chaque hausse de 10 dB du bruit
+          routier augmente le risque de diabète de type 2 de 8 %, et de 12 % pour
+          le bruit la nuit.
+        mise_en_avant: true
+        source: cohorte-diabete-fr-2026
+        origine: source_directe
+        verification: fait
+        citation: "A 10 dB(A) increase in road traffic noise exposure was associated with a moderate increase in T2D risk (Lden: HR = 1.08, 95 %CI: 1.00, 1.18; Ln: HR = 1.12, 95 %CI: 1.01, 1.25). Adjustment for NO2 and PM2.5 slightly increased the estimated HRs."
+      - texte: >-
+          Environ 223 000 cas de surpoids chez l'enfant sont liés à des niveaux de
+          bruit élevés en Europe.
+        mise_en_avant: false
+        source: aee-2025-synthese
+        origine: source_directe
+        verification: fait
+        citation: "High noise levels are also linked to approximately 223,000 cases of overweight children."
+        # Décision du 02/10/2026 : figure ici et dans le regard transversal « Enfants ».
+    references: [oms-2018-revue-cardio, revue-diabete-2018, cohorte-diabete-fr-2026, aee-2025-synthese]
+    pourquoi_important: >-
+      Le diabète est une maladie chronique répandue ; y voir contribuer le bruit
+      élargit l'enjeu au-delà du seul inconfort.
+    points_de_vigilance:
+      - Présenter comme « probable », jamais comme « démontré ».
+      - >-
+        L'étude E3N ne porte que sur des femmes : écrire « dans une cohorte de
+        femmes françaises », pas « en France ».
+      - >-
+        La fiche Notion de l'étude E3N cite +21 % : c'est le modèle ajusté sur le
+        dioxyde d'azote, pour le bruit de nuit (texte intégral, p. 5 et 8), donc
+        l'estimation la plus haute. Le socle retient le modèle principal.
+    alias_domaine_sante: [métabolique, effets métaboliques, troubles métaboliques, maladies métaboliques, santé métabolique, diabète de type 2, metabolic effects]
+
+  - id: sante_mentale
+    etiquette_notion: Sante mentale       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Santé mentale
+    niveau_preuve: debattu
+    justification_niveau: >-
+      L'OMS (2018) conclut à des preuves faibles à modérées pour la qualité de
+      vie et le bien-être, sans relation dose-effet robuste pour la santé mentale
+      proprement dite. La cohorte française ELFE (Inserm, 2026) apporte un
+      signal récent solide chez l'enfant pour le bruit routier, mais ses auteurs
+      demandent qu'il soit reproduit dans d'autres cohortes.
+    en_bref: >-
+      Le bruit dégrade le bien-être et la qualité de vie. Son rôle dans la
+      dépression ou l'anxiété est étudié, mais pas encore établi.
+    # Décision du 02/10/2026 : pour un effet « débattu », le chiffre mis en
+    # avant est un chiffre d'exposition, pas un nombre de personnes malades.
+    chiffres_cles:
+      - texte: >-
+          Parmi les enfants nés en France en 2011 (cohorte ELFE), un tiers
+          vivaient dès la naissance avec un bruit routier d'au moins 60 dB(A) à
+          leur domicile.
+        mise_en_avant: true
+        source: inserm-enfants-2026
+        origine: source_directe
+        verification: fait
+        citation: "At age 2 months, […] 2662 (33·6%) were exposed to high levels (≥60 dB[A])."
+      - texte: >-
+          Selon une estimation de l'AEE, environ 115 000 enfants en Europe
+          présentent des troubles du comportement dus au bruit des transports.
+        mise_en_avant: false
+        source: aee-2025-synthese
+        origine: source_directe
+        verification: fait
+        citation: "about 115,000 experience behavioral issues due to transport noise."
+    references: [oms-2018-revue-sante-mentale, inserm-enfants-2026, aee-2025-synthese]
+    pourquoi_important: >-
+      C'est un sujet émergent : parmi les études suivies, une seule, solide,
+      relie le niveau de bruit à la santé mentale, et elle ne concerne que les
+      enfants.
+    points_de_vigilance:
+      - >-
+        ELFE : effet du bruit routier persistant dans la petite enfance sur les
+        difficultés émotionnelles et relationnelles à 10 ans et demi ; aucun
+        effet pour le bruit aérien. Une seule étude : ne pas la présenter comme
+        un effet établi.
+      - >-
+        La conclusion d'ELFE appelle à réduire le bruit routier : recommandation
+        non relayée (le socle décrit les effets, pas les remèdes).
+      - >-
+        L'AEE écrit que le bruit « pourrait » contribuer à des milliers de cas de
+        dépression et de démence : garder ce conditionnel si on le cite.
+    alias_domaine_sante: [santé mentale, Sante mentale, effets sur la santé mentale, santé mentale infantile, troubles émotionnels et comportementaux, stress, stress perçu, psychologique, bien-être, bien-être général, bien-être psychologique, qualité de vie, santé perçue / qualité de vie, consommation de médicaments psychotropes, cortisol salivaire, système endocrinien]
+
+# -----------------------------------------------------------------------------
+# Encadré « À ne pas confondre » — effets auditifs
+# -----------------------------------------------------------------------------
+# Décision du 02/10/2026 : les effets auditifs ne sont pas un effet du socle au
+# même titre que les autres (le bruit des transports chez soi en est rarement la
+# cause), mais ils restent l'effet du bruit le plus connu : on les mentionne dans
+# un encadré à part, affiché en tête de la vision « état des connaissances ».
+encadre_a_ne_pas_confondre:
+  id: auditif
+  etiquette_notion: Auditif       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+  titre: "À ne pas confondre : le bruit qui abîme l'oreille et le bruit qui nuit à la santé"
+  niveau_preuve: demontre      # pour les sons très forts ou très prolongés
+  texte: >-
+    Les atteintes de l'audition (perte d'audition, acouphènes) sont liées à des
+    sons très forts ou très prolongés : écouteurs, concerts, certains métiers.
+    C'est l'effet du bruit le plus connu. Le bruit des transports perçu chez soi
+    est en général différent : moins intense, mais présent jour et nuit. Ses
+    effets sur la santé passent surtout par le stress et le sommeil. Des
+    exceptions existent (sirènes, passages très proches), mais elles restent
+    minoritaires.
+  appuis:
+    - affirmation: Les atteintes de l'audition sont liées au bruit des loisirs et aux écouteurs.
+      source: oms-2018-lignes-directrices
+      origine: source_directe
+      verification: fait
+      citation: "the GDG conditionally recommends following existing guidelines and legal regulations to limit the risk of increases in hearing impairment from leisure noise […] a large number of people may be exposed to and at risk of hearing impairment through the use of personal listening devices."
+    - affirmation: >-
+        Le bruit des transports chez soi est en général moins intense mais
+        permanent ; ses effets passent surtout par le stress et le sommeil.
+      origine: connaissance_generale
+      verification: a_faire
+      note: >-
+        Cohérent avec le reste du socle (cardiovasculaire, sommeil), mais aucun
+        document de la base ne le formule en ces termes. L'OMS n'émet aucune
+        recommandation de protection de l'audition pour le bruit des transports.
+  # La valeur guide associée (loisirs, 70 dB LAeq,24h) est dans valeurs_guides_oms_2018.
+  references: [oms-2018-lignes-directrices]
+  alias_domaine_sante: [acouphènes, effets auditifs, santé auditive, surdité professionnelle]
+
+# -----------------------------------------------------------------------------
+# Pistes en cours d'étude : suivies par la veille, pas présentées comme des
+# effets tant que les synthèses ne concluent pas.
+# -----------------------------------------------------------------------------
+pistes_emergentes:
+  - id: cancer
+    etiquette_notion: Cancer       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Cancer
+    etat: >-
+      Une méta-analyse de 2025 suggère un lien avec certains cancers, mais avec un
+      risque de biais élevé : non concluant à ce jour.
+    references: [meta-cancer-2025]
+    alias_domaine_sante: [cancer]
+  # Ajoutée le 02/10/2026 sur la base du rapport AEE 2025.
+  - id: demence
+    etiquette_notion: Demence       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Démence
+    etat: >-
+      L'Agence européenne pour l'environnement estime que le bruit pourrait
+      contribuer à des milliers de cas de démence ; le lien reste à établir.
+    citation: "According to new research, noise could also contribute to thousands of cases of depression and dementia."
+    verification: fait
+    references: [aee-2025-synthese]
+    alias_domaine_sante: [démence, maladie d'Alzheimer, déclin cognitif]
+
+# Thèmes retirés du socle, dont les étiquettes restent valables dans Notion : les
+# documents correspondants sont conservés et tagués, mais pas affichés.
+# Grossesse et naissance retirées le 02/10/2026 : seule source, une revue
+# parapluie (2023) aux preuves faibles à très faibles, qui mêle bruit
+# environnemental et bruit professionnel (hors périmètre de la veille).
+themes_hors_socle:
+  - id: grossesse
+    etiquette_notion: Grossesse       # option de la colonne domaine_sante (etape-5-conception-technique.md, Décision 1)
+    nom: Grossesse et naissance
+    alias_domaine_sante: [issues de grossesse, faible poids de naissance, prématurité, "petit poids pour l'âge gestationnel", nouveau-nés, santé néonatale]
+
+# Étiquettes de la colonne domaine_sante qui ne désignent pas un effet précis
+# (source de bruit, thème général…) : à retirer ou à remplacer au nettoyage.
+alias_non_rattaches: [santé publique, santé environnementale, bruit environnemental, bruit des transports, effets extra-auditifs, mortalité, mortalité toutes causes, mortalité prématurée, santé au travail, santé urbaine, effets sanitaires du bruit aérien, effets sur la santé publique, effets du bruit environnemental sur la santé, indicateurs bruit-santé, effets sanitaires généraux, santé générale, impact sanitaire du bruit environnemental, effets généraux du bruit sur la santé, santé humaine, environnement, effets biologiques, santé extra-auditive, exposition environnementale au bruit, exposition au bruit environnemental, méthodologie, politique de santé, environnement hospitalier, enfants]
+
+# -----------------------------------------------------------------------------
+# Références — liens repris des fiches Notion
+# -----------------------------------------------------------------------------
+# role : reference (texte de synthèse institutionnel ou méta-analyse)
+#        etude     (étude originale)
+#        relais    (communiqué, éditorial, page d'information)
+references:
+  oms-2018-lignes-directrices:
+    titre: Environmental Noise Guidelines for the European Region
+    organisme: OMS Europe
+    annee: 2018
+    role: reference
+    lien: https://www.who.int/europe/publications/i/item/9789289053563
+  oms-2018-revue-cardio:
+    titre: "WHO Environmental Noise Guidelines — Systematic Review on Environmental Noise and Cardiovascular and Metabolic Effects: A Summary"
+    organisme: OMS Europe
+    annee: 2018
+    role: reference
+    lien: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5858448/
+  oms-2018-revue-sommeil:
+    titre: "WHO Environmental Noise Guidelines — Systematic Review on Environmental Noise and Effects on Sleep"
+    organisme: OMS Europe
+    annee: 2018
+    role: reference
+    lien: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5877064/
+  oms-2018-revue-gene:
+    titre: "WHO Environmental Noise Guidelines for the European Region: A Systematic Review on Environmental Noise and Annoyance"
+    organisme: OMS Europe (Guski, Schreckenberg, Schuemer)
+    annee: 2017      # publiée en décembre 2017, fait partie des revues des lignes directrices 2018
+    role: reference
+    lien: https://doi.org/10.3390/ijerph14121539
+    texte_integral: https://pmc.ncbi.nlm.nih.gov/articles/PMC5750957/
+  oms-2018-revue-cognition:
+    titre: "WHO Environmental Noise Guidelines for the European Region: A Systematic Review on Environmental Noise and Cognition"
+    organisme: OMS Europe (Clark, Paunovic)
+    annee: 2018
+    role: reference
+    lien: https://doi.org/10.3390/ijerph15020285
+    texte_integral: https://pmc.ncbi.nlm.nih.gov/articles/PMC5858354/
+  oms-2018-revue-sante-mentale:
+    titre: "WHO Environmental Noise Guidelines — Systematic Review on Environmental Noise and Quality of Life, Wellbeing and Mental Health"
+    organisme: OMS Europe
+    annee: 2018
+    role: reference
+    lien: https://pubmed.ncbi.nlm.nih.gov/30380665/
+  anses-2013:
+    titre: Évaluation des impacts sanitaires extra-auditifs du bruit environnemental
+    organisme: ANSES
+    annee: 2013
+    role: reference
+    lien: https://www.anses.fr/en/system/files/AP2009sa0333Ra.pdf
+  anses-aerien-2020:
+    titre: Synthèse des connaissances sur les effets sur la santé du bruit issu du trafic aérien (saisine 2020-SA-0053)
+    organisme: ANSES
+    annee: null        # absent de la fiche ; saisine de 2020, publication à vérifier
+    role: reference
+    lien: https://www.anses.fr/system/files/AP2020SA0053Ra.pdf
+  aee-2025-synthese:
+    titre: Environmental noise in Europe 2025 — Summary for policymakers
+    organisme: Agence européenne pour l'environnement (AEE)
+    annee: 2025
+    role: reference
+    lien: https://www.eea.europa.eu/en/analysis/publications/environmental-noise-in-europe-2025
+  revisite-oms-2025:
+    titre: Revisiting the association between transportation noise and heart disease reported in the WHO Environmental Noise Guidelines for the European Region
+    annee: 2025
+    role: reference
+    lien: https://www.sciencedirect.com/science/article/pii/S0160412025004180
+  meta-route-cardio-2025:
+    titre: "Road traffic noise and incident ischemic heart disease, myocardial infarction, and stroke: A systematic review and meta-analysis"
+    annee: null        # absente de la fiche
+    role: reference
+    lien: https://pmc.ncbi.nlm.nih.gov/articles/PMC12122180/
+  umbrella-2023:
+    titre: "Environmental noise exposure and health outcomes: an umbrella review of systematic reviews and meta-analysis"
+    annee: 2023
+    role: reference
+    lien: https://academic.oup.com/eurpub/article/33/4/725/7111337
+  revue-diabete-2018:
+    titre: "Environmental Risk Factors for Developing Type 2 Diabetes Mellitus: A Systematic Review"
+    annee: 2018
+    role: reference
+    lien: https://doi.org/10.3390/ijerph15010078
+  eoliennes-rivm-2021:
+    titre: "Health Effects Related to Wind Turbine Sound: An Update"
+    organisme: RIVM (Pays-Bas)
+    annee: 2021
+    role: reference
+    lien: https://doi.org/10.3390/ijerph18179133
+  meta-cancer-2025:
+    titre: "Environmental Noise Exposure and Risk of Cancer: A Systematic Review and Meta-Analysis"
+    annee: 2025
+    role: reference
+    lien: https://doi.org/10.1007/s40572-025-00504-8
+  etude-ce2-2014:
+    titre: Exposition au bruit et performance scolaire des élèves de CE2
+    annee: 2014
+    role: etude
+    lien: https://www.sciencedirect.com/science/article/abs/pii/S0033298414000466
+  cohorte-diabete-fr-2026:
+    titre: Association between transportation noise exposure and type 2 diabetes risk in a French prospective cohort
+    annee: 2026
+    role: etude
+    lien: https://doi.org/10.1016/j.envint.2025.109972
+  inserm-enfants-2026:
+    titre: "Residential noise exposure and children's emotional and behavioural difficulties in France"
+    organisme: Inserm
+    annee: 2026
+    role: etude
+    lien: https://doi.org/10.1016/s2468-2667(26)00128-3
+
+# -----------------------------------------------------------------------------
+# Glossaire — pour un lecteur non spécialiste
+# -----------------------------------------------------------------------------
+glossaire:
+  dB(A): >-
+    Décibel pondéré « A » : unité de niveau sonore corrigée pour se rapprocher de
+    la sensibilité de l'oreille. +10 dB correspond à un bruit perçu environ deux
+    fois plus fort.
+  Lden: >-
+    Niveau sonore moyen sur 24 h (day-evening-night), dans lequel le bruit du
+    soir et de la nuit est volontairement pénalisé car plus gênant. C'est
+    l'indicateur des cartes de bruit européennes, et celui de diagBruit.
+  Lnight: Niveau sonore moyen la nuit (22 h – 6 h), mesuré ou calculé en façade.
+  Risque relatif: >-
+    Rapport entre le risque des personnes exposées et celui des non exposées.
+    1,08 signifie un risque augmenté de 8 %.
+  Rapport de cotes: >-
+    Mesure proche du risque relatif, utilisée dans certaines études ; 2 signifie
+    grossièrement « deux fois plus de chances » de présenter l'effet.
+  Cardiopathie ischémique: >-
+    Terme médical pour les maladies dues au rétrécissement des artères du cœur,
+    qui le privent d'oxygène : angine de poitrine, infarctus.
+  Relation dose-effet: "Le fait que le risque augmente régulièrement avec le niveau de bruit : un argument fort en faveur d'un effet réel."
+  Cohorte: Étude qui suit un grand groupe de personnes pendant des années pour voir qui développe une maladie.
+  Méta-analyse: Étude qui combine statistiquement les résultats de plusieurs études sur la même question.
+  Revue parapluie: Synthèse de plusieurs méta-analyses ou revues systématiques.
+  GRADE: Méthode internationale pour noter la qualité des preuves (élevée, modérée, faible, très faible), utilisée par l'OMS.
