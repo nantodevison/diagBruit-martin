@@ -11,22 +11,21 @@ décisions. Gardez-le court.
 
 <!-- début kanban : section régénérée par taches.py, ne pas modifier à la main -->
 ## Kanban (Grist)
-_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-04 17:34_
+_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-05 00:51_
 
 ### 🖐️ À faire
-- [ ] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
 - [ ] #252 Artefact lot 4 : script de génération de la page HTML (Jinja2) (Haute, EPIC « Veille-Santé »)
 - [ ] #253 Artefact lot 5 : publication sur GitHub Pages de diagBruit-martin (Haute, EPIC « Veille-Santé »)
 - [ ] #285 PLU : question à l'équipe de dev sur la séparation des géométries Box préprod/prod, et chargement du 067 en préprod pour l'ATIP (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #286 PLU : après les retours de l'ATIP, envoi et publication en prod, liens Legifrance (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #287 PLU : proposition automatique des slugs et contrôle dès la saisie (maillon faible) (Haute, EPIC « Urbanisme-PLU »)
-- [ ] #293 Relire les 76 fiches du run de contrôle (Haute, EPIC « Veille-Santé »)
 - [ ] #257 Coût : tester effort low ou extraction sans thinking (Moyenne, EPIC « Veille-Santé »)
 - [ ] #259 Repérer les reprises d'études déjà connues (Moyenne, EPIC « Veille-Santé »)
 - [ ] #260 Vérifier l'écart date d'ajout Notion / date de publication OpenAlex (Moyenne, EPIC « Veille-Santé »)
 - [ ] #283 Évaluer le rattrapage 2016-2026 non couvert par le premier run (Moyenne, EPIC « Veille-Santé »)
 - [ ] #288 PLU : étape 7, refuser le dépôt Box d'un fichier géométrie déjà présent (Moyenne, EPIC « Urbanisme-PLU »)
 - [ ] #290 PLU : mesurer les sous-secteurs oubliés par zone_urba_auto, corriger g308 (Moyenne, EPIC « Urbanisme-PLU »)
+- [ ] #298 Fiches vides (titre seul) : les signaler ou ne pas les extraire (Moyenne, EPIC « Veille-Santé »)
 - [ ] #255 Artefact v2 : regard transversal Enfants (Basse, EPIC « Veille-Santé »)
 - [ ] #256 Diagnostiquer les 2 échecs d'extraction sur des pages Inserm (Basse, EPIC « Veille-Santé »)
 - [ ] #258 Canal web : un contexte propre à chaque source (Basse, EPIC « Veille-Santé »)
@@ -35,10 +34,15 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - [ ] #289 PLU : vérifier l'occurrence 2_67239 (PADD, « axes routiers ») (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #291 PLU : documenter le décalage de la couche texte des PDF « modèle » (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #292 PLU : relire les titres et messages fixes (vocabulaire juridique) (Basse, EPIC « Urbanisme-PLU »)
+- [ ] #299 Élargir la veille à la musique amplifiée (riverains) (Basse, EPIC « Veille-Santé »)
+
+### ♻️ En cours
+- [ ] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
 
 ### ✅ Fait
 - [x] #254 Run de contrôle de la veille de bout en bout (Haute, EPIC « Veille-Santé »)
 - [x] #263 Corriger la recherche API (requêtes, pagination, clé OpenAlex) avant le run de contrôle (Haute, EPIC « Veille-Santé »)
+- [x] #293 Relire les 76 fiches du run de contrôle (Haute, EPIC « Veille-Santé »)
 - [x] #251 Artefact lot 3 : run à 15 jours et retrait du déclencheur push (Moyenne, EPIC « Veille-Santé »)
 - [x] #282 Dédoublonner avant l'extraction (économie) (Moyenne, EPIC « Veille-Santé »)
 
@@ -46,24 +50,22 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 
 ## Veille bruit-santé (`veille-bruit-sante/`)
 
-### Où on en est (04/12/2026)
-- Le pipeline fonctionne de bout en bout (run de contrôle du 03/12, canal API seul).
-- La veille vit dans l'atelier `diagBruit-martin` ; le fork est nettoyé (plus de branche,
-  de secret ni de worktree de la veille).
-- **Le cron est désactivé à la main** sur `diagBruit-martin` jusqu'à la livraison du lot 2 :
-  tant qu'il reste coupé, la base ne s'enrichit pas et le prochain run sera un rattrapage
-  (plus coûteux) depuis le 03/12.
+### Où on en est (05/12/2026)
+- Lot 2 livré (#250, commit 8893981) : `pertinence` et `verdict` proposés à l'extraction,
+  `piste_actualite` manuelle, colonnes créées dans Notion. **Cron réactivé** : premier run
+  automatique lundi 07/12 (semaine 50), rattrapage depuis le 03/12.
+- Coût de l'extraction environ doublé (~0,026 $ par fiche contre ~0,012 $).
 
-### Prochaines étapes (ordre retenu le 04/12)
-1. **#293 — relire les 76 fiches du run de contrôle** dans Notion (à faire par Martin).
-2. **#250 — lot 2** : colonnes `verdict` (proposé par le LLM à l'extraction) et
-   `piste_actualite` (cochée à la main).
-3. **Réactiver le cron** du workflow `veille-bruit-sante.yml` sur `diagBruit-martin`.
-4. **#252 — lot 4** : génération de la page HTML (Jinja2).
-5. **#253 — lot 5** : publication sur GitHub Pages de `diagBruit-martin`.
+### Prochaines étapes
+1. **Lundi 07/12 — relire les fiches du premier run** avec la vue « À relire » triée par
+   `pertinence` puis `priorite` (vue à régler dans Notion : voir le guide d'utilisation).
+   Si `pertinence` et `verdict` tiennent sur ces fiches neuves, passer #250 en Fait.
+2. **#252 — lot 4** : génération de la page HTML (Jinja2).
+3. **#253 — lot 5** : publication sur GitHub Pages de `diagBruit-martin`.
 
-En parallèle, selon le temps : #257 (coût de l'extraction), #258 (place du canal web, donc
-de la littérature grise), #283 (rattrapage 2016-2026).
+En parallèle, selon le temps : #257 (coût de l'extraction, devenu plus urgent), #298 (fiches
+vides), #258 (place du canal web, donc de la littérature grise), #283 (rattrapage
+2016-2026). #299 (musique amplifiée) attend la décision de l'équipe.
 
 ### Historique (fait)
 <!-- Les tâches ouvertes sont suivies dans Grist (kanban ci-dessus) depuis le 18/11/2026. -->
@@ -80,6 +82,11 @@ de la littérature grise), #283 (rattrapage 2016-2026).
   retirés, `main` local du clone de l'équipe recalé sur `upstream/main`.
 
 #### Artefact de synthèse (étape 5)
+- 05/12 — Relecture des fiches du run de contrôle (#293) : 30 favoris sur 56 restantes,
+  20 fiches vides supprimées. Lot 2 (#250) : `pertinence` (3 valeurs) et `verdict`
+  ajoutés à l'extraction, périmètre en une constante (`perimetre.py`), résumé du socle
+  généré depuis le YAML ; trois tests sur 57 fiches (3,51 $) → `Coeur diagBruit`
+  retrouve 28 favoris sur 30, avec 68 % de favoris ; migration Notion, cron réactivé.
 - 30/09 — Cadrage → `docs/etape-5-artefact-synthese-diagbruit.md` ; support
   hybride (vue Notion « À trier » + page HTML publique sur GitHub Pages du fork).
 - 30/09–02/10 — Socle « état des connaissances » rédigé puis validé (v1.0) →
@@ -194,6 +201,19 @@ de la littérature grise), #283 (rattrapage 2016-2026).
   l'atelier `diagBruit-martin` (historique conservé) — produire des POC montrables
   sans les processus de production de l'équipe (CI, déploiements) ni polluer leur
   dépôt ; le fork ne sert plus qu'aux contributions.
+- 2026-12-05 — Nouvelle colonne `pertinence` (périmètre diagBruit) à côté du `verdict`
+  (rapport au socle) — sur le run de contrôle, les colonnes de qualité ne séparaient
+  plus les favoris (57 % en Haute) ; les fiches écartées l'étaient pour leur sujet.
+- 2026-12-05 — Les études de mécanisme (y compris chez l'animal ou en revue) font
+  partie du cœur de diagBruit — elles expliquent comment le bruit agit sur la santé.
+- 2026-12-05 — Périmètre évolutif, défini à un seul endroit (`SOURCES_PERIMETRE`,
+  Décision 3 ter) — diagBruit est mené de façon agile ; premier candidat : la
+  musique amplifiée côté riverains, dans une tâche à part (#299).
+- 2026-12-05 — Les favoris alimentent le socle ; un `verdict` Nuance, Contredit ou
+  Sujet absent signale un candidat à sa révision.
+- 2026-12-05 — `priorite` inchangée (règle « Haute si Coeur diagBruit » écartée) et
+  réglage de `pertinence` arrêté après trois tests — gain trop faible, et itérer sur
+  les mêmes fiches serait du sur-ajustement ; le premier run réel jugera.
 
 ## Urbanisme PLU (`poc-urbanisme-plu/`)
 
@@ -201,15 +221,15 @@ de la littérature grise), #283 (rattrapage 2016-2026).
      dans Grist (EPIC 44, #285 à #292). -->
 
 ### Historique (fait)
-- [x] Étape 7, 067 hors Eurométropole : envoyé le 2026-11-10 (Strapi préprod en brouillon,
-      Notion, Box 428951751647). Après nettoyage du 2026-11-13 : 398 alertes cohérentes dans les
-      trois bases (audit préprod : 0 doublon, 0 absent).
-- [x] Un seul fichier géométrie par run : envoyé le 2026-11-16 (Box = 1 fichier de 398 zones,
-      Notion = 398 pages recréées — ne pas restaurer les anciennes depuis la corbeille, Strapi
-      préprod = 398 mises à jour). Dagster passe (Senhao, 2026-11-17) ; branche fusionnée.
-- [x] Étape 8, 067 hors Eurométropole : 398 alertes publiées en préprod le 2026-11-17
-      (375 et 316 testées une à une, puis les 396 autres ; 396/396 identiques au brouillon ;
-      audit : 0 brouillon seul, 0 doublon, 0 publié sans brouillon). Prêt pour l'ATIP.
+- 10/11 — Étape 7, 067 hors Eurométropole : envoyé (Strapi préprod en brouillon,
+  Notion, Box). Après nettoyage du 2026-11-13 : 398 alertes cohérentes dans les
+  trois bases (audit préprod : 0 doublon, 0 absent).
+- 16/11 — Un seul fichier géométrie par run : envoyé (Box = 1 fichier de 398 zones,
+  Notion = 398 pages recréées — ne pas restaurer les anciennes depuis la corbeille, Strapi
+  préprod = 398 mises à jour). Dagster passe (Senhao, 2026-11-17) ; branche fusionnée.
+- 17/11 — Étape 8, 067 hors Eurométropole : 398 alertes publiées en préprod
+  (375 et 316 testées une à une, puis les 396 autres ; 396/396 identiques au brouillon ;
+  audit : 0 brouillon seul, 0 doublon, 0 publié sans brouillon). Prêt pour l'ATIP.
 
 ### Plus tard / idées
 - Renforcer l'étape 2 : un en-tête ou un article de zone (« Art. 2-UC », « au5 ») doit
