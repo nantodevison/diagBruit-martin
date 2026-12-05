@@ -3,11 +3,29 @@ name: Veille bruit & santé
 on:
   schedule:
     - cron: "0 6 * * 1" # lundi 6h UTC (8h/7h heure de Paris selon l'été/hiver)
-  workflow_dispatch: {}
+  # Lancement manuel (onglet Actions > « Run workflow ») : par défaut, il ne fait que
+  # régénérer et publier la page, gratuitement. Cocher « veille » pour lancer aussi le
+  # run payant (décision du 05/12/2026, lot 5).
+  workflow_dispatch:
+    inputs:
+      veille:
+        description: "Lancer aussi la veille (payante : appels Claude)"
+        type: boolean
+        default: false
   # Pas de déclencheur `push` : chaque fusion sur main lancerait un run payant
   # (Décision 5 de docs/etape-5-conception-technique.md).
 
+# Droits minimaux par défaut ; seul le job de déploiement reçoit les droits Pages.
+permissions:
+  contents: read
+
+# Deux exécutions ne publient jamais la page en même temps (recommandation de GitHub Pages).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
+  # 1. Veille (semaines paires) puis génération de la page (chaque semaine).
   veille:
     runs-on: ubuntu-latest
     defaults:
@@ -18,34 +36,71 @@ jobs:
 
       # Rythme de 15 jours (Décision 5 de docs/etape-5-conception-technique.md) : GitHub
       # ne sait pas planifier « tous les 15 jours », le cron reste donc hebdomadaire et la
-      # veille payante ne tourne que les semaines ISO paires. Un lancement manuel
-      # (workflow_dispatch) tourne toujours.
-      - name: Semaine ISO paire ?
+      # veille payante ne tourne que les semaines ISO paires. Un lancement manuel ne la
+      # lance que si la case « veille » est cochée.
+      - name: Lancer la veille cette fois-ci ?
         id: semaine
         run: |
           semaine=$(date -u +%V)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.veille }}" = "true" ]; then
+              echo "Lancement manuel, case « veille » cochée : veille lancée."
+              echo "lancer=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Lancement manuel sans la case « veille » : page seule."
+              echo "lancer=false" >> "$GITHUB_OUTPUT"
+            fi
           # 10# : lit "08" et "09" en base 10 (sinon bash les prend pour de l'octal)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $((10#$semaine % 2)) -eq 0 ]; then
-            echo "Semaine ISO $semaine (${{ github.event_name }}) : veille lancee."
+          elif [ $((10#$semaine % 2)) -eq 0 ]; then
+            echo "Semaine ISO $semaine paire : veille lancée."
             echo "lancer=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Semaine ISO $semaine impaire : pas de veille cette semaine (rythme de 15 jours)."
+            echo "Semaine ISO $semaine impaire : pas de veille cette semaine (rythme de 15 jours), page seule."
             echo "lancer=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Python et les dépendances servent chaque semaine : la page est toujours régénérée.
       - uses: actions/setup-python@v5
-        if: steps.semaine.outputs.lancer == 'true'
         with:
           python-version: "3.12"
 
       - run: pip install -r requirements.txt
-        if: steps.semaine.outputs.lancer == 'true'
 
-      - run: python main.py
+      - name: Veille (recherche, extraction, Notion)
         if: steps.semaine.outputs.lancer == 'true'
+        run: python main.py
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           # Facultatif : sans ce secret, la variable est vide et OpenAlex est interrogé sans clé.
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+
+      # Gratuit, lecture seule de Notion (Décision 6). Chaque semaine, pour que les favoris
+      # cochés entre deux runs apparaissent sans attendre. Si la veille a échoué, cette
+      # étape ne tourne pas : la page précédente reste en ligne.
+      - name: Génération de la page
+        run: python -m etape5_artefact.generer_page
+        env:
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+
+      # Le chemin d'une action (`uses`) part de la racine du dépôt, pas de working-directory.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: veille-bruit-sante/site
+
+  # 2. Publication sur GitHub Pages (Décision 7). Job séparé : lui seul a le droit
+  # d'écrire sur Pages. Prérequis, une seule fois : Settings > Pages > Source « GitHub Actions ».
+  deploiement:
+    needs: veille
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v5

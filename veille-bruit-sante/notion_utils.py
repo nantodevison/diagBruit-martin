@@ -15,24 +15,59 @@ déjà celui de son data source (constaté à l'usage, pas documenté par Notion
 résolution accepte donc les deux plutôt que d'exiger que l'utilisateur distingue les deux
 notions à chaque fois.
 """
+import logging
+from contextlib import contextmanager
+
 from notion_client import Client
 from notion_client.errors import APIErrorCode, APIResponseError
 
+# Erreurs qui veulent dire « ce n'est pas ce type d'objet » (et non une panne ou un refus).
+_PAS_CE_TYPE = (APIErrorCode.ObjectNotFound, APIErrorCode.ValidationError)
+
+
+@contextmanager
+def _sans_avertissement_notion():
+    """Coupe les avertissements de la bibliothèque notion_client le temps d'un essai.
+
+    Quand un essai échoue, la bibliothèque journalise « Could not find database with ID:
+    <identifiant> ». Sur GitHub Actions, les journaux d'un dépôt public sont PUBLICS, et
+    l'identifiant n'y est pas masqué (Notion le réécrit avec des tirets, ce n'est plus la
+    valeur exacte du secret). Constaté le 05/12/2026, avant le premier run automatique."""
+    journal = logging.getLogger("notion_client")
+    niveau_precedent = journal.level
+    journal.setLevel(logging.ERROR)
+    try:
+        yield
+    finally:
+        journal.setLevel(niveau_precedent)
+
 
 def resoudre_data_source_id(notion: Client, identifiant: str) -> str:
-    try:
-        base = notion.databases.retrieve(database_id=identifiant)
-    except APIResponseError as erreur:
-        if erreur.code != APIErrorCode.ObjectNotFound:
-            raise
-        # Pas une base : peut-être déjà un data_source_id. Le retrieve suivant lève
-        # lui-même une erreur claire si l'identifiant n'est ni l'un ni l'autre.
-        notion.data_sources.retrieve(data_source_id=identifiant)
-        return identifiant
+    """Accepte un identifiant de data source ou de base, et renvoie le data_source_id.
+
+    On essaie d'abord le data source (c'est ce que contient NOTION_DATABASE_ID aujourd'hui),
+    puis la base. Aucun message, même en cas d'échec, ne reprend l'identifiant : voir
+    _sans_avertissement_notion."""
+    with _sans_avertissement_notion():
+        try:
+            notion.data_sources.retrieve(data_source_id=identifiant)
+            return identifiant
+        except APIResponseError as erreur:
+            if erreur.code not in _PAS_CE_TYPE:
+                raise
+        try:
+            base = notion.databases.retrieve(database_id=identifiant)
+        except APIResponseError as erreur:
+            if erreur.code not in _PAS_CE_TYPE:
+                raise
+            # « from None » : la trace de l'erreur Notion, qui cite l'identifiant, n'est pas affichée.
+            raise RuntimeError(
+                "NOTION_DATABASE_ID ne désigne ni une base ni un data source Notion accessible "
+                "à l'intégration (vérifier l'identifiant et le partage de la base).") from None
 
     data_sources = base.get("data_sources") or []
     if not data_sources:
-        raise RuntimeError(f"Aucun data source trouve pour la base Notion {identifiant}")
+        raise RuntimeError("Aucun data source trouvé dans la base Notion désignée par NOTION_DATABASE_ID.")
     return data_sources[0]["id"]
 
 

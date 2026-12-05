@@ -188,7 +188,7 @@ Les 11 favoris manqués : 6 par des consignes trop strictes (4 sur un bruit envi
 paire ? »). La génération de la page chaque semaine viendra avec le lot 4.*
 
 - Le cron reste hebdomadaire (`0 6 * * 1`) : GitHub ne sait pas planifier « tous les 15 jours ».
-- Une étape du workflow calcule le numéro de semaine ISO (`date +%V`) ; `main.py` ne tourne que **les semaines paires**. Un lancement manuel (`workflow_dispatch`) tourne toujours.
+- Une étape du workflow calcule le numéro de semaine ISO (`date +%V`) ; `main.py` ne tourne que **les semaines paires**. Un lancement manuel (`workflow_dispatch`) tourne toujours. *(Modifié le 05/12/2026, lot 5 : un lancement manuel ne lance la veille que si la case « veille » est cochée ; par défaut, il ne publie que la page.)*
 - La génération de la page (Décision 6), gratuite, tourne **chaque semaine**, pour que les « Retenus » cochés entre deux runs apparaissent sans attendre.
 - Le déclencheur `push` sur `main` est **retiré**.
 
@@ -233,6 +233,13 @@ Dans le workflow, après la génération : `actions/upload-pages-artifact` puis 
 - Settings > Pages > Source : « GitHub Actions ».
 
 **Pourquoi :** déjà décidé dans le cadrage (« Support », 30/09/2026) ; seule la mécanique est précisée ici.
+
+**Lot 5 réalisé le 05/12/2026 (carte #253).** Sur `diagBruit-martin`, les secrets étaient déjà recréés (04/12) et le workflow actif ; il ne restait que le workflow et l'activation de Pages. Choix faits :
+- **Deux jobs** : `veille` (veille les semaines paires, puis génération de la page chaque semaine, puis `upload-pages-artifact@v5`) et `deploiement` (`deploy-pages@v5`, environnement `github-pages`). Seul `deploiement` reçoit `pages: write` et `id-token: write` ; le reste du workflow n'a que `contents: read`.
+- **Lancement manuel = page seule par défaut** (case « veille » à cocher pour le run payant) : on peut tester la publication sans payer, et un clic distrait ne coûte rien.
+- **Si la veille échoue**, la page n'est pas régénérée : la version précédente reste en ligne, et l'échec se voit dans l'e-mail de GitHub.
+- **Identifiant Notion dans les journaux** : la bibliothèque `notion_client` journalisait l'identifiant de la base (« Could not find database with ID… ») lors de la résolution data source / base, sans qu'il soit masqué (réécrit avec des tirets). Les journaux d'un dépôt public étant publics, `notion_utils.resoudre_data_source_id` essaie désormais le data source d'abord, coupe cet avertissement, et ses propres messages d'erreur ne citent plus l'identifiant. Aucun run n'avait encore eu lieu sur ce dépôt : rien n'a fuité.
+- **Activation de Pages** (Settings > Pages > Source « GitHub Actions ») : faite à la main par Martin.
 
 ## Arbitrages de la validation (17/11/2026)
 

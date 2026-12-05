@@ -127,8 +127,10 @@ python -m etape1_base_notion.creer_base_notion <id_page_parente>   # une seule f
 Pas de tests automatisés pour l'instant. Automatisation :
 `.github/workflows/veille-bruit-sante.yml` : cron chaque lundi 6 h UTC, mais
 `main.py` ne tourne que les **semaines ISO paires** (rythme de 15 jours, depuis le
-04/12/2026) ; un lancement manuel tourne toujours. Plus de déclenchement à chaque
-push sur `main` depuis le 03/12/2026.
+04/12/2026) ; la page de synthèse est régénérée et publiée sur GitHub Pages **chaque
+semaine** (job `deploiement`, seul à avoir les droits Pages). Un lancement manuel ne
+publie que la page, **sauf si la case « veille » est cochée** (run payant). Plus de
+déclenchement à chaque push sur `master` depuis le 03/12/2026.
 
 ## Règles de travail
 
@@ -136,6 +138,9 @@ push sur `main` depuis le 03/12/2026.
   accord explicite ; ne jamais ajouter d'appel LLM là où une requête HTTP ou
   une règle simple suffit.
 - **Ne jamais lire `.env`** (clés API).
+- **Journaux publics** : sur ce dépôt public, les journaux de GitHub Actions sont
+  lisibles par tous. Aucun message ne doit contenir d'identifiant Notion (base, data
+  source) : voir `notion_utils._sans_avertissement_notion`.
 - **Prompts datés** : toujours injecter les dates en toutes lettres, jamais de
   formulation relative (« depuis la dernière fois ») — un appel API n'a pas de
   mémoire d'un run à l'autre.
