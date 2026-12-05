@@ -80,6 +80,29 @@ PROPRIETES_ORIGINE = {
     "ajout_manuel": {"checkbox": {}},
 }
 
+# Artefact de synthèse (lot 2) — voir docs/etape-5-conception-technique.md, Décisions 3,
+# 3 bis et 4 (révisées le 05/12/2026). verdict et pertinence sont proposés par le LLM à
+# l'extraction ; piste_actualite est une case manuelle, jamais écrite par le script.
+#
+# verdict : ce que le document apporte par rapport au socle (socle/etat-connaissances.yaml).
+# Sert à la page publique et signale les favoris qui doivent faire réviser le socle.
+OPTIONS_VERDICT = ("Confirme", "Nuance", "Contredit", "Sujet absent du socle")
+# pertinence : place du document dans le périmètre de diagBruit. Ne parle QUE du
+# périmètre (l'effet est dans domaine_sante, la qualité dans sens_conclusion) ; la liste
+# des sources du périmètre est dans etape2_recherche_extraction/perimetre.py. Les études
+# de mécanisme (y compris chez l'animal) font partie du cœur : elles expliquent comment le
+# bruit agit sur la santé (décision du 05/12/2026).
+OPTIONS_PERTINENCE = (
+    "Coeur diagBruit",
+    "Bruit parmi d'autres expositions",
+    "Source hors perimetre",
+)
+PROPRIETES_ARTEFACT = {
+    "verdict": {"select": {"options": [{"name": o} for o in OPTIONS_VERDICT]}},
+    "pertinence": {"select": {"options": [{"name": o} for o in OPTIONS_PERTINENCE]}},
+    "piste_actualite": {"checkbox": {}},
+}
+
 # Colonnes retirées du schéma : supprimées d'une base existante par la migration.
 # candidat_favori (case automatique) a été remplacée par `priorite` le 25/09/2026.
 PROPRIETES_OBSOLETES = ("candidat_favori",)
@@ -98,6 +121,7 @@ PROPRIETES = {
     "resultat_cle": {"rich_text": {}},
     **PROPRIETES_QUALIFICATION,
     **PROPRIETES_ORIGINE,
+    **PROPRIETES_ARTEFACT,
     "date_ajout": {"created_time": {}},
     "statut": {"select": {"options": [
         {"name": "🆕 Nouveau"}, {"name": "✅ Lu"},
@@ -143,6 +167,14 @@ def ajouter_proprietes_qualification(notion: Client, data_source_id: str) -> Non
     )
 
 
+def ajouter_proprietes_artefact(notion: Client, data_source_id: str) -> None:
+    """Migration pour une base 'Etudes' deja existante : ajoute verdict, pertinence et
+    piste_actualite (lot 2 de l'artefact). A lancer AVANT le premier run qui les ecrit,
+    sinon chaque creation de fiche echoue sur une propriete inconnue. Rejouable sans
+    risque : les autres colonnes et les pages ne sont pas touchees."""
+    notion.data_sources.update(data_source_id=data_source_id, properties=PROPRIETES_ARTEFACT)
+
+
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(
@@ -159,9 +191,19 @@ def main() -> None:
         metavar="DATA_SOURCE_ID",
         help="Met a jour les colonnes de qualification (ajoute priorite..., retire les obsoletes)",
     )
+    parser.add_argument(
+        "--ajouter-artefact",
+        metavar="DATA_SOURCE_ID",
+        help="Ajoute les colonnes verdict, pertinence et piste_actualite (lot 2 de l'artefact)",
+    )
     args = parser.parse_args()
 
     notion = Client(auth=os.environ["NOTION_API_KEY"])
+
+    if args.ajouter_artefact:
+        ajouter_proprietes_artefact(notion, args.ajouter_artefact)
+        print(f"Colonnes verdict, pertinence et piste_actualite ajoutees a {args.ajouter_artefact}.")
+        return
 
     if args.ajouter_qualification:
         ajouter_proprietes_qualification(notion, args.ajouter_qualification)

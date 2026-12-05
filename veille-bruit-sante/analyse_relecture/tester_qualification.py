@@ -8,6 +8,16 @@ lancement à l'autre pour ne jamais payer deux fois la même fiche) et export/qu
     python -m analyse_relecture.tester_qualification --estimer     # coût estimé, gratuit
     python -m analyse_relecture.tester_qualification --limit 3     # petit essai
     python -m analyse_relecture.tester_qualification               # toutes les fiches
+    python -m analyse_relecture.tester_qualification --depuis 2026-12-03 --estimer
+                                    # seulement les fiches ajoutées depuis cette date
+    python -m analyse_relecture.tester_qualification --depuis 2026-12-03 --rejouer coeur
+                                    # relance les fiches classées Coeur diagBruit
+                                    # (hors-coeur : celles qui ne le sont pas)
+
+Le bilan croise aussi `pertinence` avec les favoris et simule la règle « Haute seulement si
+Coeur diagBruit » (etape-5-conception-technique.md, validation du lot 2). Avec --depuis, il
+ne porte que sur les fiches sélectionnées : les résultats plus anciens du même fichier
+(par exemple ceux de septembre, sans pertinence) n'y sont pas mêlés.
 
 Entrées : export/etudes.csv (exporter_base.py) et export/contenus.json
 (recuperer_contenus.py). Seules les fiches dont le contenu source a pu être récupéré sont
@@ -21,6 +31,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from etape1_base_notion.creer_base_notion import OPTIONS_PERTINENCE, OPTIONS_VERDICT
 from etape2_recherche_extraction import extraction, qualification
 
 DOSSIER_EXPORT = Path(__file__).resolve().parent / "export"
@@ -31,22 +42,36 @@ PRIX_ENTREE, PRIX_SORTIE, PRIX_CACHE_LU, PRIX_CACHE_ECRIT = 2.00, 10.00, 0.20, 2
 # Valeurs mesurées sur un premier essai de 3 fiches (24/09/2026), plus élevées que les
 # approximations habituelles : Sonnet 5 réfléchit par défaut (thinking adaptatif, facturé
 # comme de la sortie), et les pages web (menus, chiffres, liens) se découpent finement.
-TOKENS_SORTIE_ESTIMES = 900   # réponse structurée + réflexion du modèle
+# Réponse structurée + réflexion du modèle. 900 au 24/09/2026 ; ~2 200 mesurés le 05/12/2026
+# avec pertinence et verdict (0,025 $ par fiche constatés : juger un document par rapport
+# au socle fait beaucoup plus réfléchir le modèle).
+TOKENS_SORTIE_ESTIMES = 2200
 CARACTERES_PAR_TOKEN = 2.7
-TOKENS_PROMPT_SYSTEME = 3657  # mesuré avec messages.count_tokens
+# Le prompt système change avec le socle et le périmètre : sa taille est estimée à partir
+# de sa longueur. Étalonnage approximatif : 3 657 tokens mesurés le 24/09/2026
+# (messages.count_tokens), rapportés aux 10 618 caractères du prompt avant le lot 2
+# (qui avait un peu changé entre-temps), soit ~2,9 caractères par token.
+CARACTERES_PAR_TOKEN_PROMPT = 2.9
 
 # Même fenêtre que le premier run de la base (rattrapage sur 10 ans), pour que `nouveaute`
 # soit calculée comme elle l'aurait été à l'époque.
 DATE_DEPUIS = date(2016, 8, 26)
 
 
-def _charger_fiches() -> list:
+def _charger_fiches(depuis: str = "") -> list:
+    """Fiches exportées dont le contenu source a été récupéré. Avec `depuis` (AAAA-MM-JJ),
+    seulement celles ajoutées dans Notion à cette date ou après."""
     with open(DOSSIER_EXPORT / "etudes.csv", encoding="utf-8-sig") as f:
-        fiches = list(csv.DictReader(f))
+        fiches = [f for f in csv.DictReader(f) if f["date_ajout"][:10] >= depuis]
     with open(DOSSIER_EXPORT / "contenus.json", encoding="utf-8") as f:
         contenus = json.load(f)
     for fiche in fiches:
         fiche["_contenu"] = contenus.get(fiche["page_id"], {})
+    sans_contenu = [f for f in fiches if not f["_contenu"].get("contenu")]
+    if sans_contenu:
+        # Rien n'est écarté sans trace : on dit combien de fiches ne seront pas testées.
+        print(f"{len(sans_contenu)} fiche(s) sans contenu récupéré, non testée(s) "
+              f"(dont {sum(f['favori'] == 'oui' for f in sans_contenu)} favori(s)).")
     return [f for f in fiches if f["_contenu"].get("contenu")]
 
 
@@ -76,7 +101,8 @@ def _deja_faits() -> dict:
 def estimer(fiches: list) -> None:
     caracteres = sum(len(f["_contenu"]["contenu"]) for f in fiches)
     tokens_entree = caracteres / CARACTERES_PAR_TOKEN + 150 * len(fiches)  # + gabarit du prompt
-    tokens_systeme = TOKENS_PROMPT_SYSTEME
+    tokens_systeme = len(extraction.PROMPT_SYSTEME) / CARACTERES_PAR_TOKEN_PROMPT
+    print(f"Prompt système : ~{tokens_systeme:,.0f} tokens (estimation)")
     cout = (
         tokens_entree * PRIX_ENTREE
         + TOKENS_SORTIE_ESTIMES * len(fiches) * PRIX_SORTIE
@@ -87,9 +113,31 @@ def estimer(fiches: list) -> None:
     print(f"Coût estimé : ~{cout:.2f} $ (fourchette prudente : {cout * 0.7:.2f} à {cout * 1.5:.2f} $)")
 
 
-def tester(fiches: list, limite: int) -> None:
+def _a_rejouer(resultat: dict, mode: str) -> bool:
+    """Fiche déjà testée et envoyée dans Notion, que l'on veut relancer après une correction
+    des consignes de pertinence : mode "hors-coeur" (la correction élargit le cœur) ou
+    "coeur" (la correction le resserre)."""
+    if resultat["hors_perimetre"]:
+        return False
+    au_coeur = resultat.get("pertinence") == "Coeur diagBruit"
+    return au_coeur if mode == "coeur" else not au_coeur
+
+
+def _selection(fiches: list, rejouer: str) -> list:
+    """Fiches à tester : les nouvelles, ou, avec `rejouer`, celles de _a_rejouer()."""
     faits = _deja_faits()
-    a_faire = [f for f in fiches if f["page_id"] not in faits][:limite or None]
+    if rejouer:
+        return [f for f in fiches if f["page_id"] in faits and _a_rejouer(faits[f["page_id"]], rejouer)]
+    return [f for f in fiches if f["page_id"] not in faits]
+
+
+def tester(fiches: list, limite: int, rejouer: str = "") -> None:
+    """Avec `rejouer`, des fiches déjà testées sont relancées (payant) ; le nouveau résultat
+    est ajouté au fichier et remplace l'ancien dans le bilan (_deja_faits garde la
+    dernière ligne de chaque fiche)."""
+    faits = _deja_faits()
+    a_faire = _selection(fiches, rejouer)
+    a_faire = a_faire[:limite or None]
     print(f"{len(faits)} fiche(s) déjà testée(s), {len(a_faire)} à tester maintenant.")
 
     cout_total = 0.0
@@ -123,18 +171,60 @@ def tester(fiches: list, limite: int) -> None:
             sortie.flush()  # un arrêt en cours de route ne perd pas ce qui est payé
             print(f"{numero:3}/{len(a_faire)} fav={'oui' if resultat['favori'] else 'non'} "
                   f"priorite={etude['priorite']:10} "
-                  f"{etude.get('type_document') or '-':35} {fiche['titre'][:50]}")
+                  f"{etude.get('pertinence') or '-':33} {etude.get('verdict') or '-':22} "
+                  f"{fiche['titre'][:40]}")
 
     print(f"Coût réel de ce lancement : {cout_total:.3f} $")
 
 
-def bilan() -> None:
+def _tableau(titre: str, resultats: list, cle, valeurs: tuple) -> None:
+    """Pour chaque valeur : nombre de fiches, de favoris, et part de favoris."""
+    print(f"\n{titre}")
+    print(f"  {'valeur':34} {'fiches':>6} {'favoris':>8} {'part':>6}")
+    for valeur in valeurs:
+        du_groupe = [r for r in resultats if cle(r) == valeur]
+        favoris = sum(r["favori"] for r in du_groupe)
+        part = f"{favoris / len(du_groupe):.0%}" if du_groupe else "-"
+        print(f"  {str(valeur):34} {len(du_groupe):6} {favoris:8} {part:>6}")
+
+
+def bilan_artefact(resultats: list) -> None:
+    """Mesures du lot 2 (etape-5-conception-technique.md, « Validation du lot 2 ») :
+    - pertinence × favori, et part des favoris retrouvés par `Coeur diagBruit`
+      (critère : au moins 90 %) ;
+    - ce que donnerait la règle « Haute seulement si Coeur diagBruit » ;
+    - répartition des verdicts (à relire : il ne se mesure pas contre les favoris)."""
+    dans_notion = [r for r in resultats if not r["hors_perimetre"]]
+    if not any(r.get("pertinence") for r in dans_notion):
+        return  # résultats antérieurs au lot 2 : rien à mesurer
+    nb_favoris = sum(r["favori"] for r in dans_notion)
+    coeur = "Coeur diagBruit"
+
+    _tableau("=== pertinence (fiches qui iraient dans Notion) ===", dans_notion,
+             lambda r: r.get("pertinence"), (*OPTIONS_PERTINENCE, None))
+    if nb_favoris:
+        retrouves = sum(r["favori"] for r in dans_notion if r.get("pertinence") == coeur)
+        print(f"  → « {coeur} » retrouve {retrouves}/{nb_favoris} favoris "
+              f"({retrouves / nb_favoris:.0%}) — critère : au moins 90 %")
+
+    def priorite_simulee(r: dict) -> str:
+        if r["priorite"] == qualification.HAUTE and r.get("pertinence") != coeur:
+            return qualification.A_EXAMINER
+        return r["priorite"]
+    _tableau("=== simulation : Haute seulement si Coeur diagBruit ===", dans_notion,
+             priorite_simulee, (qualification.HAUTE, qualification.A_EXAMINER, qualification.FAIBLE))
+
+    _tableau("=== verdict ===", dans_notion, lambda r: r.get("verdict"), (*OPTIONS_VERDICT, None))
+
+
+def bilan(page_ids: set = None) -> None:
     """Tableau favori (choix manuel) × priorite (règle), plus un CSV à relire.
 
     La priorité est recalculée ici à partir des champs extraits déjà enregistrés : on peut
     ainsi ajuster les règles de qualification.py et remesurer sans aucun nouvel appel payant.
+    Avec `page_ids`, le bilan ne porte que sur ces fiches.
     """
-    resultats = list(_deja_faits().values())
+    resultats = [r for r in _deja_faits().values() if page_ids is None or r["page_id"] in page_ids]
     if not resultats:
         return
     qualification.qualifier(resultats, DATE_DEPUIS)
@@ -159,8 +249,10 @@ def bilan() -> None:
             print(f"{'':12} → jusqu'à « {niveau} » : {favoris_cumules / nb_favoris:.0%} des favoris retrouvés")
     print(f"Coût cumulé : {sum(r.get('cout', 0) for r in resultats):.3f} $")
 
+    bilan_artefact(resultats)
+
     colonnes = [
-        "favori", "priorite", "hors_perimetre", "motif_exclusion", "contenu_insuffisant",
+        "favori", "priorite", "pertinence", "verdict", "hors_perimetre", "motif_exclusion", "contenu_insuffisant",
         "type_document", "sens_conclusion",
         "elements_probants", "reprise_de", "annee", "nouveaute", "titre", "doi_url",
         "domaine_sante", "source_bruit", "resume", "resultat_cle", "methode_contenu",
@@ -180,14 +272,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--estimer", action="store_true", help="affiche le coût estimé, sans appel")
     parser.add_argument("--limit", type=int, default=0, help="nombre max de fiches à tester")
+    parser.add_argument("--depuis", default="", metavar="AAAA-MM-JJ",
+                        help="seulement les fiches ajoutées dans Notion à cette date ou après")
+    parser.add_argument("--rejouer", choices=("coeur", "hors-coeur"), default="",
+                        help="relance les fiches déjà testées classées (coeur) ou non (hors-coeur) "
+                             "Coeur diagBruit, après une correction des consignes de pertinence")
     args = parser.parse_args()
 
-    fiches = _charger_fiches()
+    fiches = _charger_fiches(args.depuis)
     if args.estimer:
-        estimer([f for f in fiches if f["page_id"] not in _deja_faits()])
+        estimer(_selection(fiches, args.rejouer))
         return
-    tester(fiches, args.limit)
-    bilan()
+    tester(fiches, args.limit, args.rejouer)
+    bilan({f["page_id"] for f in fiches} if args.depuis else None)
 
 
 if __name__ == "__main__":

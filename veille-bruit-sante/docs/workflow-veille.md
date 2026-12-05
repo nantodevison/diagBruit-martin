@@ -3,7 +3,8 @@
 *Validé le 25/09/2026, mis à jour le 30/09/2026 (cadrage de l'artefact, voir
 `etape-5-artefact-synthese-diagbruit.md`) et le 03/12/2026 (recherche API, Décision 9 de
 `etape-2-conception-technique.md`) et le 04/12/2026 (canal web désactivé, Décision 10 ; dédoublonnage avant
-l'extraction, Décision 11).
+l'extraction, Décision 11) et le 05/12/2026 (`pertinence` et `verdict` proposés à
+l'extraction, Décisions 3 et 3 bis de `etape-5-conception-technique.md`).
 Décrit le circuit complet d'un document, du
 scan tous les 15 jours jusqu'à sa mise à disposition. Les étapes en pointillés sont
 décidées mais pas encore codées (voir `FEUILLE_DE_ROUTE.md` à la racine du dépôt).*
@@ -20,6 +21,8 @@ flowchart TD
     TRAV -->|non| PREDEDUP{"Doublon ?<br/>dans le run, puis contre Notion<br/>avant l'extraction, gratuit"}
     PREDEDUP -->|oui| LOG3
     PREDEDUP -->|non| EXTR
+    SOCLE["📘 Socle « état des connaissances »<br/>fichier du dépôt, validé à la main"] -->|"résumé du socle,<br/>dans le prompt"| EXTR
+    PERIM["🎯 Périmètre diagBruit<br/>perimetre.py, évolutif"] --> EXTR
 
     EXTR -->|échec| LOG1["📝 Journal : échec + titre"]
     EXTR --> PERI{"Dans le périmètre ?"}
@@ -28,23 +31,25 @@ flowchart TD
     PERI -->|oui| DEDUP{"Doublon ?<br/>contrôle de sécurité<br/>sur le titre extrait"}
     AVERIF --> DEDUP
     DEDUP -->|oui| LOG3["📝 Journal : doublon"]
-    DEDUP -->|non| QUALIF["Qualification automatique<br/>priorité Haute / À examiner / Faible<br/>nouveauté, reprise_de"]
+    DEDUP -->|non| QUALIF["Qualification automatique<br/>priorité Haute / À examiner / Faible<br/>nouveauté, reprise_de,<br/>pertinence et verdict (LLM)"]
     QUALIF --> URL["Vérification de l'URL<br/>url_not_real"]
     URL --> NOTION[("Base Notion « Études »<br/>statut 🆕 Nouveau")]
 
     NOTION --> ATRIER["🗂️ Vue Notion « À trier »<br/>documents non lus + aide du LLM"]
-    ATRIER --> TRI["👤 Relecture manuelle dans Notion<br/>tri par priorité"]
+    ATRIER --> TRI["👤 Relecture manuelle dans Notion<br/>tri par pertinence puis priorité"]
     TRI -->|"coché favori"| FAV["⭐ Favori"]
     TRI -->|"non coché"| LU["✅ Lu, conservé en base"]
     FAV --> FICHIER["👤 Ajout du texte intégral<br/>colonne fichier, si trouvé"]
     FICHIER --> REGEN["Régénération du résumé<br/>à partir du texte intégral"]
     FAV --> RETENUS["📄 Page HTML — section « Retenus »<br/>pour l'équipe, piste d'actualité"]
     REGEN --> RETENUS
-    SOCLE["📘 Socle « état des connaissances »<br/>fichier du dépôt, validé à la main"] --> ETAT["📄 Page HTML — état des connaissances<br/>par effet sur la santé"]
+    SOCLE --> ETAT["📄 Page HTML — état des connaissances<br/>par effet sur la santé"]
     RETENUS -.->|"verdict : confirme / nuance /<br/>contredit / sujet absent"| ETAT
+    FAV -->|"verdict nuance, contredit<br/>ou sujet absent"| REVISION["👤 Révision du socle<br/>à la main, par commit"]
+    REVISION --> SOCLE
 
     classDef aFaire stroke-dasharray: 5 5
-    class ATRIER,RETENUS,SOCLE,ETAT,WEB aFaire
+    class ATRIER,RETENUS,ETAT,WEB aFaire
 ```
 
 ## Principes

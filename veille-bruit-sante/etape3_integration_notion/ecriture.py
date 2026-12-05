@@ -57,6 +57,15 @@ def _proprietes(etude: dict) -> dict:
         )},
         "nouveaute": {"checkbox": bool(etude.get("nouveaute"))},
         "a_verifier": {"checkbox": bool(etude.get("a_verifier"))},
+        # Artefact de synthèse (etape-5-conception-technique.md, Décisions 3 et 3 bis) :
+        # listes fermées, comme la qualification. piste_actualite n'est jamais écrite ici :
+        # c'est une case manuelle (Décision 4), créée décochée par Notion.
+        "pertinence": {"select": (
+            {"name": nom} if (nom := etude.get("pertinence")) else None
+        )},
+        "verdict": {"select": (
+            {"name": nom} if (nom := etude.get("verdict")) else None
+        )},
         "statut": {"select": {"name": "🆕 Nouveau"}},
         "favori": {"checkbox": False},
     }

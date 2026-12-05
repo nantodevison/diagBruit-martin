@@ -32,6 +32,32 @@ Les **textes de référence anciens** (lignes directrices OMS, avis ANSES…) so
 conservés : ce sont des jalons qui contextualisent les nouveautés. Ils doivent
 être distingués des nouveautés, pas écartés.
 
+Les **favoris alimentent le socle** (`socle/etat-connaissances.yaml`) : un
+favori qui nuance ou contredit le socle, ou qui porte sur un sujet qu'il ne
+couvre pas, est candidat à sa prochaine révision (colonne `verdict`).
+
+## Périmètre évolutif
+
+diagBruit est mené de façon agile : de nouveaux sujets s'ajoutent au fil du
+projet, et la veille doit les suivre **sans refonte**. Aujourd'hui, le
+périmètre couvre l'impact sanitaire du **bruit des transports** (routier,
+ferroviaire, aérien) sur les populations. Candidat envisagé : la **musique
+amplifiée, côté riverains** (pas le public des lieux).
+
+Élargir le périmètre, c'est quatre gestes (détail et conséquences :
+`docs/etape-5-conception-technique.md`, Décision 3 ter) :
+1. `SOURCES_PERIMETRE` : ajouter la source et sa population cible. Cette liste
+   définit `Coeur diagBruit` (colonne `pertinence`) dans `PROMPT_SYSTEME` ;
+2. `EXPRESSIONS_BRUIT` (`recherche_apis.py`) : ajouter ses mots-clés de
+   recherche ;
+3. `OPTIONS_SOURCE_BRUIT` (`creer_base_notion.py`), puis le schéma Notion par
+   migration ;
+4. relire la consigne `hors_perimetre` de `PROMPT_SYSTEME`, pour qu'elle
+   n'écarte pas la nouvelle exposition.
+
+Ensuite, reprendre les fiches déjà classées `Source hors perimetre` qui
+relèvent de la nouvelle source : elles ne se reclassent pas seules.
+
 ## Architecture
 
 Projet **autonome** : aucune dépendance avec Dagster, dbt, FastAPI ni PostGIS.
@@ -146,8 +172,10 @@ kanban et décisions dans le `FEUILLE_DE_ROUTE.md` racine.
 - Colonnes de qualification ajoutées à la base Notion le 24/09/2026. Pour toute
   autre base (test, recréation) : `creer_base_notion --ajouter-qualification
   <data_source_id>`, sinon toutes les écritures échouent.
-- Coût de l'extraction : environ 1 à 2 centimes par étude, dont à peu près la
-  moitié due à la réflexion (thinking) de Sonnet 5, active par défaut. Le coût
+- Coût de l'extraction : environ 2,5 centimes par étude depuis l'ajout de
+  `pertinence` et `verdict` (05/12/2026), contre 1 à 2 centimes avant. L'essentiel
+  est dû à la réflexion (thinking) de Sonnet 5, active par défaut, que le jugement
+  par rapport au socle allonge (piste : carte #257). Le coût
   estimé est affiché en fin d'extraction (tarifs `PRIX_*` de `extraction.py`, à
   mettre à jour si `MODELE` change).
 - Dépendances figées (`==`) dans `requirements.txt` : une montée de version se

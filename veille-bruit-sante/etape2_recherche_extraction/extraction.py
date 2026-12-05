@@ -11,9 +11,11 @@ from anthropic import Anthropic
 from pydantic import BaseModel
 
 from etape1_base_notion.creer_base_notion import (
-    OPTIONS_DOMAINE_SANTE, OPTIONS_SENS_CONCLUSION, OPTIONS_SOURCE_BRUIT,
-    OPTIONS_TYPE_DOCUMENT, OPTIONS_URL_SOURCE,
+    OPTIONS_DOMAINE_SANTE, OPTIONS_PERTINENCE, OPTIONS_SENS_CONCLUSION, OPTIONS_SOURCE_BRUIT,
+    OPTIONS_TYPE_DOCUMENT, OPTIONS_URL_SOURCE, OPTIONS_VERDICT,
 )
+from etape2_recherche_extraction.perimetre import SOURCES_PERIMETRE, texte_perimetre
+from etape2_recherche_extraction.resume_socle import resume_socle
 
 MODELE = "claude-sonnet-5"
 
@@ -40,6 +42,15 @@ DomaineSante = Literal[OPTIONS_DOMAINE_SANTE]  # type: ignore[valid-type]
 SourceBruit = Literal[OPTIONS_SOURCE_BRUIT]  # type: ignore[valid-type]
 TypeDocument = Literal[OPTIONS_TYPE_DOCUMENT]  # type: ignore[valid-type]
 SensConclusion = Literal[OPTIONS_SENS_CONCLUSION]  # type: ignore[valid-type]
+Verdict = Literal[OPTIONS_VERDICT]  # type: ignore[valid-type]
+Pertinence = Literal[OPTIONS_PERTINENCE]  # type: ignore[valid-type]
+
+# Garde-fou : chaque source du périmètre doit être une option de source_bruit, sinon le
+# prompt parlerait d'une source que le LLM ne peut pas étiqueter (geste 3 oublié).
+_inconnues = [s["source_bruit"] for s in SOURCES_PERIMETRE if s["source_bruit"] not in OPTIONS_SOURCE_BRUIT]
+if _inconnues:
+    raise ValueError(f"perimetre.py : {_inconnues} absent(s) de OPTIONS_SOURCE_BRUIT "
+                     "(creer_base_notion.py) — voir la Décision 3 ter.")
 
 _API_METIER, _CLAUDE_WEB_SEARCH, _CLAUDE_LLM = OPTIONS_URL_SOURCE
 
@@ -74,6 +85,10 @@ class EtudeExtraite(BaseModel):
     sens_conclusion: Optional[SensConclusion]
     elements_probants: str
     reprise_de: str
+    # Artefact de synthèse (etape-5-conception-technique.md, Décisions 3 et 3 bis). Optional
+    # pour la même raison que la qualification ; null si le contenu est insuffisant.
+    pertinence: Optional[Pertinence]
+    verdict: Optional[Verdict]
 
 
 # Instructions fixes, identiques a chaque appel du run — isolees du contenu variable de
@@ -85,9 +100,13 @@ class EtudeExtraite(BaseModel):
 # le print de diagnostic dans executer(), qui rapporte cache_read_input_tokens a chaque
 # run pour verifier que c'est bien le cas plutot que de le supposer.
 #
+# Le prompt est assemble en trois morceaux : les consignes generales, puis la section
+# pertinence/verdict (construite depuis perimetre.py et le socle YAML), puis l'exemple.
+# Tous trois sont fixes pendant un run : le cache reste efficace.
+#
 # BROUILLON — l'exemple et le contre-exemple ci-dessous sont a valider avant un run reel
 # (echange du 2026-08-28) : ils illustrent le format attendu mais n'ont pas ete relus.
-PROMPT_SYSTEME = """Tu extrais les metadonnees structurees d'une etude scientifique ou d'un \
+_PROMPT_CONSIGNES = """Tu extrais les metadonnees structurees d'une etude scientifique ou d'un \
 rapport institutionnel candidat a une veille documentaire sur le lien entre bruit et sante.
 
 ## Critere hors_perimetre
@@ -232,7 +251,69 @@ presentant une etude, editorial commentant un rapport, traduction ou resume d'un
 indique le titre ou le DOI de cette publication d'origine tel qu'il apparait dans le \
 contenu disponible. Laisse vide sinon.
 
-## Exemple
+"""
+
+_PROMPT_ARTEFACT = """## Pertinence pour diagBruit
+
+diagBruit s'interesse aujourd'hui a l'impact sur la sante des sources de bruit suivantes :
+""" + texte_perimetre() + """
+
+pertinence (une seule valeur) dit si le document est au coeur de ce perimetre — elle ne \
+juge ni l'effet etudie (c'est domaine_sante) ni la qualite de l'etude (c'est \
+sens_conclusion) :
+- Coeur diagBruit : le bruit etudie est celui d'une source de la liste ci-dessus, ou un \
+bruit environnemental ou residentiel sans source precisee (bruit "environnemental", \
+"urbain", "ambiant", zones residentielles bruyantes, bruit mesure ou modelise au \
+domicile), et le document en etudie l'effet sur la sante. Sont aussi Coeur diagBruit, \
+quel que soit le dispositif : les etudes experimentales chez l'humain (exposition a un \
+bruit simule en laboratoire), les etudes de mecanisme (stress oxydatif, inflammation, \
+hormones de stress...), y compris chez l'animal, in vitro ou sous forme de revue, car \
+elles expliquent comment le bruit agit sur la sante ; et les etudes qui combinent donnees \
+humaines et animales.
+- Bruit parmi d'autres expositions : le bruit n'est qu'un facteur parmi d'autres \
+(exposome, pollution de l'air, espaces verts, chaleur, facteurs psychosociaux, mode de \
+vie...) et le document NE donne PAS de resultat chiffre propre au bruit. C'est le cas \
+typique des revues ou etudes "multi-expositions" qui citent le bruit sans l'estimer a \
+part. Des qu'un resultat est donne pour le bruit lui-meme (estimation separee, ajustement \
+sur les autres expositions, effet independant ou interaction chiffree), c'est Coeur \
+diagBruit.
+- Source hors perimetre : le document porte principalement sur une source ou un sujet qui \
+n'est pas dans la liste : eoliennes, drones, infrasons et basses frequences, bruit de \
+loisirs ou d'ecouteurs, bruit hospitalier, bruit de voisinage, industrie seule. Sont \
+aussi Source hors perimetre, meme en ville et meme si le bruit des transports est cite : \
+les etudes dont l'effet etudie est l'audition (perte auditive, acouphenes) ou la voix, et \
+les etudes sur les paysages sonores, la perception ou la diversite des sons, ou les \
+mobilites quotidiennes, plutot que sur l'exposition au bruit au domicile. Une etude qui \
+mesure un effet sur la sante (hors audition) du bruit environnemental, meme en meme temps \
+qu'une autre source, reste Coeur diagBruit.
+Ces regles priment sur ton impression generale : applique-les telles quelles. Laisse \
+pertinence a null si contenu_insuffisant est true.
+
+## Verdict par rapport au socle
+
+Le socle ci-dessous resume ce qui est etabli sur les effets du bruit des transports sur la \
+sante. verdict (une seule valeur) dit ce que le document apporte par rapport a lui, pour \
+l'effet ou les effets qu'il etudie :
+- Confirme : le document va dans le sens du socle (meme effet, meme direction, ordre de \
+grandeur compatible).
+- Nuance : il ne contredit pas le socle mais le precise ou pourrait faire evoluer un \
+niveau de preuve — effet plus fort ou plus faible qu'annonce, limite a une sous-population \
+ou a une source, effet "debattu" ou "probable" nettement mieux etaye, piste emergente qui \
+se renforce.
+- Contredit : il conclut a l'oppose du socle (absence d'effet la ou le socle parle d'effet \
+demontre ou probable, ou l'inverse).
+- Sujet absent du socle : l'effet ou la source etudies ne sont pas couverts par le socle \
+(theme hors socle, source hors perimetre, effet non liste).
+Juge sur la conclusion du document, pas sur son titre. Laisse verdict a null si \
+contenu_insuffisant est true, ou si le document ne produit pas de conclusion propre sur un \
+effet (sens_conclusion = Pas de conclusion propre).
+
+Socle :
+""" + resume_socle() + """
+
+"""
+
+_PROMPT_EXEMPLE = """## Exemple
 
 Entree :
 Titre (tel que trouve) : Long-term exposure to road traffic noise and incident \
@@ -270,12 +351,33 @@ sens_conclusion: "Effet demontre"
 elements_probants: "Cohorte prospective de 45 000 adultes dans six pays europeens, suivie \
 10 ans, avec ajustement sur la pollution de l'air et le statut socio-economique."
 reprise_de: ""
+pertinence: "Coeur diagBruit"
+verdict: "Nuance"
+(Nuance : le socle classe l'hypertension en effet probable ; une grande cohorte \
+europeenne qui montre +18 % de risque etaye nettement ce lien et pourrait faire evoluer \
+son niveau de preuve.)
 
 Contre-exemple (hors perimetre) : une etude portant sur des methodes de mesure acoustique \
 en usine, sans aucune donnee de sante humaine, meme si elle mentionne le bruit industriel, \
 est hors_perimetre = true, avec motif_exclusion = "pas de donnee de sante, mesure \
 acoustique seule" : il n'y a pas de lien direct avec la sante, seulement une \
-caracterisation technique du bruit."""
+caracterisation technique du bruit.
+
+Autres reperes pour pertinence :
+- Coeur diagBruit : une etude chez la souris exposee au bruit des avions qui decrit un \
+mecanisme d'inflammation vasculaire ; 40 volontaires exposes en laboratoire a du bruit \
+routier enregistre, dont on mesure la tension ; des etudiants vivant en zone residentielle \
+bruyante ou calme, compares pour leur sommeil ; une cohorte qui estime separement l'effet \
+de la pollution de l'air, du bruit routier et des espaces verts sur le cortisol.
+- Bruit parmi d'autres expositions : une revue de l'exposome qui cite le bruit parmi une \
+dizaine de facteurs, sans resultat propre au bruit ; une revue des facteurs \
+environnementaux et psychosociaux de l'hypertension.
+- Source hors perimetre : la gene due aux eoliennes ou aux drones chez les riverains \
+(verdict : Sujet absent du socle) ; les acouphenes lies a l'ecoute de musique au casque ; \
+les acouphenes ou la perte auditive dans une cohorte urbaine ; une revue sur les effets \
+des paysages sonores sur le bien-etre."""
+
+PROMPT_SYSTEME = _PROMPT_CONSIGNES + _PROMPT_ARTEFACT + _PROMPT_EXEMPLE
 
 
 def _construire_prompt(source: dict) -> str:

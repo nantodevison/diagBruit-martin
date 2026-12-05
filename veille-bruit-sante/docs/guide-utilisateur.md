@@ -1,7 +1,8 @@
 # Guide d'utilisation de la veille bruit & santé
 
-*Pour la personne qui relit la base Notion « Études ». Rédigé le 29/09/2026. Le circuit
-technique complet est décrit dans `workflow-veille.md`.*
+*Pour la personne qui relit la base Notion « Études ». Rédigé le 29/09/2026, mis à jour le
+05/12/2026 (colonnes `pertinence`, `verdict` et `piste_actualite`). Le circuit technique
+complet est décrit dans `workflow-veille.md`.*
 
 En une phrase : chaque run cherche les nouvelles publications sur le bruit et la santé,
 les résume et les classe par priorité dans Notion ; **ton rôle est de les relire, de cocher
@@ -9,9 +10,9 @@ celles qui comptent (`favori`) et de les marquer comme lues (`statut`)**.
 
 ## 1. Lancer le run
 
-**Aujourd'hui, le run se lance à la main.** Le déclenchement automatique du lundi (6 h UTC,
-via GitHub Actions) n'est actif que lorsque le code se trouve sur la branche `main` : ce
-n'est pas encore le cas.
+**Le run tourne seul tous les 15 jours** : GitHub Actions, dépôt `diagBruit-martin`, le
+lundi à 6 h UTC des semaines ISO paires. Le workflow `veille-bruit-sante.yml` peut aussi
+être lancé à la main depuis l'onglet *Actions* (bouton *Run workflow*), ou en local :
 
 ```bash
 cd veille-bruit-sante
@@ -21,28 +22,33 @@ python main.py
 
 - **Ce qu'il fait** : il cherche les publications parues depuis la date du dernier ajout
   dans la base, les résume, les qualifie et crée une fiche par nouvelle étude.
-- **Combien il coûte** : environ 1 à 2 centimes par étude trouvée (appels à l'API
-  Anthropic).
+- **Combien il coûte** : environ 2 à 3 centimes par étude trouvée (appels à l'API
+  Anthropic). C'était 1 à 2 centimes avant le 05/12/2026 : juger chaque document par
+  rapport au socle (colonnes `pertinence` et `verdict`) fait davantage réfléchir le modèle.
 - **Ce qu'il affiche** : chaque document écarté l'est avec sa raison — `ecarte (hors
   perimetre)`, `doublon … ecarte`, `deja present dans Notion`, `echec`. Rien ne disparaît
   sans trace : en cas de doute sur une étude absente, c'est là qu'il faut regarder.
 
-Une fois le code fusionné dans `main`, le run tournera seul chaque lundi et ce journal sera
-visible dans l'onglet *Actions* du dépôt GitHub.
+Pour un run automatique, ce journal est visible dans l'onglet *Actions* du dépôt GitHub.
 
 ## 2. Relire les nouvelles fiches (après chaque run)
 
 1. Ouvre la vue **« À relire »** (voir section 4) : fiches au `statut` 🆕 Nouveau, triées
-   par `priorite`.
-2. Commence par **Haute**, puis **A examiner**. Les fiches **Faible** sont rarement des
-   favoris, sauf si `a_verifier` est coché (contenu illisible : la priorité ne veut alors
-   rien dire).
+   par `pertinence`, puis par `priorite`.
+2. Commence par les fiches **`Coeur diagBruit`**, Haute puis A examiner. Les fiches
+   **`Source hors perimetre`** ou **`Bruit parmi d'autres expositions`** sont rarement des
+   favoris : survole-les. Les fiches **Faible** aussi, sauf si `a_verifier` est coché
+   (contenu illisible : la priorité ne veut alors rien dire).
 3. Pour chaque fiche, lis `resume` et `resultat_cle` ; ouvre `doi_url` si tu as besoin de
    la source.
 4. Si le document compte : **coche `favori`**. Si tu as le PDF, **dépose-le dans
    `fichier`** (un vrai fichier plutôt qu'un lien copié depuis ton navigateur : ces liens
    expirent).
-5. **Passe `statut` à ✅ Lu**, favori ou non.
+5. Pour un favori, jette un œil au **`verdict`** : `Nuance`, `Contredit` ou `Sujet absent
+   du socle` signalent un document qui pourrait faire réviser le socle (corrige-le si le
+   modèle s'est trompé). Si le document peut faire une actualité pour l'équipe, coche
+   **`piste_actualite`**.
+6. **Passe `statut` à ✅ Lu**, favori ou non.
 
 Tu as déposé des PDF ? Lance ensuite `python -m analyse_relecture.regenerer_resumes` : il
 réécrit le résumé de ces fiches à partir du texte intégral (payant : lance d'abord
@@ -63,7 +69,7 @@ garantit que ta fiche ne décale pas la recherche du run suivant.
 ## 3. Les colonnes de la base
 
 Le script n'écrit **jamais** dans les colonnes que tu remplis toi-même (`favori`,
-`statut`, `fichier`).
+`statut`, `fichier`, `piste_actualite`).
 
 ### À lire — pour décider
 
@@ -72,6 +78,8 @@ Le script n'écrit **jamais** dans les colonnes que tu remplis toi-même (`favor
 | `titre` | Titre de la publication. |
 | `resume` | Résumé en 2-3 phrases, en français simple. |
 | `resultat_cle` | Le résultat principal, avec son chiffre quand la source en donne un. |
+| `pertinence` | Le document est-il au cœur du sujet de diagBruit ? **Coeur diagBruit** : bruit des transports (ou bruit environnemental sans source précisée) et son effet sur la santé, y compris les expériences en laboratoire et les études de mécanisme, même chez l'animal. **Bruit parmi d'autres expositions** : le bruit est cité parmi d'autres facteurs (pollution, espaces verts…) sans résultat qui lui soit propre. **Source hors perimetre** : éoliennes, drones, infrasons, audition, paysages sonores, hôpital… Proposée par le modèle : elle t'informe, elle ne décide pas. Testée le 05/12/2026 sur le run de contrôle : `Coeur diagBruit` contenait 28 de tes 30 favoris. |
+| `verdict` | Ce que le document apporte par rapport au socle « état des connaissances » : **Confirme**, **Nuance** (précise, renforce ou limite), **Contredit**, **Sujet absent du socle**. Proposé par le modèle, à corriger si besoin pendant le tri. Il sert à la page de synthèse et signale les favoris qui pourraient faire réviser le socle. Vide si le contenu est insuffisant ou si le document ne conclut pas lui-même. |
 | `priorite` | **Haute** : conclusion claire, source fiable, explications (population, méthode, chiffres) — la plupart des favoris sont là. **A examiner** : tout autre document de source reconnue, quel que soit son type (communiqué, revue narrative…). **Faible** : le reste, souvent faute de contenu lisible. Calculée automatiquement : elle t'informe, elle ne décide pas. |
 | `nouveaute` | Voir l'encadré ci-dessous. |
 | `a_verifier` | Le contenu n'a pas pu être lu correctement (PDF, page bloquée, page trop courte). Le résumé et la priorité sont peu fiables : jette un œil à la source. |
@@ -99,6 +107,7 @@ Le script n'écrit **jamais** dans les colonnes que tu remplis toi-même (`favor
 | `favori` | Ton choix : ce document compte. Les favoris alimenteront l'artefact de synthèse. |
 | `statut` | 🆕 Nouveau (pas encore relu) → ✅ Lu. |
 | `fichier` | Le texte intégral (PDF déposé de préférence), qui sert à régénérer le résumé. |
+| `piste_actualite` | Ce favori peut faire une actualité pour l'équipe. Affiché dans la section « Retenus » de la page de synthèse. |
 
 ### Techniques — tu peux les masquer dans tes vues
 
@@ -123,15 +132,24 @@ filtres, du tri et des colonnes affichées (menu `···` → *Propriétés*).
 
 | Vue | Filtre | Tri | Colonnes affichées |
 |---|---|---|---|
-| **À relire** | `statut` = 🆕 Nouveau | `priorite` (Haute → Faible) | les colonnes « À lire » et « À remplir » |
+| **À relire** | `statut` = 🆕 Nouveau | `pertinence` (Coeur → hors périmètre), puis `priorite` (Haute → Faible) | les colonnes « À lire » et « À remplir » |
 | **À vérifier** | `a_verifier` coché | `date_ajout` décroissante | `titre`, `doi_url`, `fichier`, `resume` |
 | **Favoris** | `favori` coché | `annee` décroissante | `titre`, `resume`, `resultat_cle`, `nouveaute`, `revue`/`organisme` |
 
 Astuce : pour trier `priorite` dans l'ordre Haute → A examiner → Faible, range les options
-dans cet ordre dans les réglages de la colonne, puis trie par cette colonne.
+dans cet ordre dans les réglages de la colonne, puis trie par cette colonne. Même chose
+pour `pertinence` : Coeur diagBruit → Bruit parmi d'autres expositions → Source hors
+perimetre.
 
 ## 5. Et ensuite
 
-Les favoris serviront à une **synthèse** (artefact) destinée à faciliter la compréhension
-des publications importantes — en cours de conception, voir `FEUILLE_DE_ROUTE.md` à la
-racine du dépôt.
+Les favoris servent à deux choses :
+- une **synthèse** (artefact) destinée à faciliter la compréhension des publications
+  importantes : en cours de réalisation, voir `FEUILLE_DE_ROUTE.md` à la racine du dépôt ;
+- la **révision du socle** « état des connaissances » (`socle/etat-connaissances.yaml`) :
+  les favoris dont le `verdict` est `Nuance`, `Contredit` ou `Sujet absent du socle` sont
+  les candidats à la prochaine révision.
+
+Le périmètre de la veille évoluera avec celui de diagBruit (par exemple, la musique
+amplifiée côté riverains) : voir la section « Périmètre évolutif » du `CLAUDE.md` de la
+veille.

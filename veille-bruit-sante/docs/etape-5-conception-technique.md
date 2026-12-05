@@ -14,7 +14,7 @@ lundi 6 h UTC (cron hebdomadaire)
 
 Ordre de réalisation proposé (chaque lot est utile seul) :
 1. nettoyage de `domaine_sante` (Décisions 1 et 2) — prérequis du cadrage ;
-2. colonnes `verdict` et `piste_actualite` (Décisions 3 et 4) ;
+2. colonnes `verdict`, `pertinence` et `piste_actualite` (Décisions 3, 3 bis, 3 ter et 4, révisées le 05/12/2026) ;
 3. rythme de 15 jours et retrait du déclencheur `push` (Décision 5) ;
 4. script de génération de la page (Décision 6) ;
 5. publication : secrets, activation du cron, Pages (Décision 7, actions manuelles).
@@ -70,21 +70,116 @@ Script `analyse_relecture/nettoyer_domaine_sante.py` :
 
 **Pourquoi :** les alias sont déjà validés dans le socle ; une règle simple suffit, un appel LLM n'apporterait rien (règle « Coût » du projet). La simulation permet de relire le résultat fiche par fiche avant d'écrire.
 
-## Décision 3 — Colonne `verdict`, proposée par le LLM à l'extraction
+## Constat du 05/12/2026 — la qualité ne prédit plus le choix des favoris
+
+*Révision des Décisions 3 et 4, après la relecture des fiches du run de contrôle (carte #293).*
+
+Export du 05/12/2026 : 56 fiches du run de contrôle restent en base (les 20 autres, vides, ont été supprimées pendant la relecture). 30 sont cochées `favori` ; ce sont exactement les 30 auxquelles un fichier a été joint.
+
+| Colonne | Valeur | Favoris |
+|---|---|---|
+| `priorite` | Haute | 20 / 35 (57 %, contre 81 % sur la base relue en septembre) |
+| `priorite` | A examiner | 9 / 19 |
+| `sens_conclusion` | Effet demontre | 23 / 39 |
+| `type_document` | Meta-analyse ou revue systematique | 1 / 5 |
+
+Les colonnes existantes mesurent la **qualité** de l'étude. Les fiches écartées le sont presque toutes pour une raison de **périmètre** : bruit auditif ou de loisirs, étude animale ou de mécanisme, source autre que les transports (drones, éoliennes, infrasons), bruit noyé parmi d'autres expositions (exposome, espaces verts). Rien ne mesure aujourd'hui cette dimension. Deux non-favoris s'expliquent autrement : un sujet trop pointu, et une mention du hasard dans `elements_probants` — la qualité garde donc un rôle, à côté du périmètre.
+
+## Décision 3 — Colonne `verdict` : rapport au socle, proposée par le LLM à l'extraction
 
 - Colonne Notion `verdict` (select) : `Confirme`, `Nuance`, `Contredit`, `Sujet absent du socle`.
-- Nouveau champ `verdict: Optional[Verdict]` dans `EtudeExtraite`, **sans valeur par défaut** (règle « Schema is too complex »). On passe de 3 à 4 champs optionnels : marge confortable.
+- **Double rôle** (précisé le 05/12/2026) : il situe chaque document sur la page publique (lot 4), et il **signale ce qui doit faire réviser le socle**. Les favoris alimentent le socle : un favori qui `Nuance` ou `Contredit` le socle, ou qui porte sur un `Sujet absent du socle`, est candidat à sa prochaine révision.
+- Nouveau champ `verdict: Optional[Verdict]` dans `EtudeExtraite`, **sans valeur par défaut** (règle « Schema is too complex »). Avec `pertinence` (Décision 3 bis), on passe de 3 à 5 champs optionnels : la marge reste confortable.
 - Le LLM juge le document par rapport à un **résumé du socle** injecté dans `PROMPT_SYSTEME` : pour chaque effet, son nom, son niveau de preuve, son « en bref » et ses chiffres clés. Ce résumé est **généré depuis le YAML** au chargement du module (quelques centaines de mots, pas les 700 lignes du fichier). Il ne change qu'à une révision du socle : le cache de prompt reste efficace au sein d'un run.
 - **Pas de rattrapage** sur les 104 fiches existantes : elles ont servi à rédiger le socle, un verdict n'y aurait pas de sens. La page compte les documents nouveaux depuis `date_revision` du socle, qui en sont tous pourvus.
 - Le verdict est **validé pendant le tri** dans Notion, comme `priorite` : il informe, l'utilisateur corrige.
 
-**Pourquoi :** c'est le seul appel LLM supplémentaire prévu par le cadrage (section « Coût »), et il se loge dans l'appel d'extraction existant (aucun appel de plus par étude). Coût estimé : le prompt système grossit d'environ 1 500 tokens, lus depuis le cache à 10 % du prix après le premier appel — négligeable devant le coût de la réflexion (thinking).
+**Pourquoi :** c'est le seul appel LLM supplémentaire prévu par le cadrage (section « Coût »), et il se loge dans l'appel d'extraction existant (aucun appel de plus par étude). Coût estimé : le prompt système grossit d'environ 1 500 tokens, lus depuis le cache à 10 % du prix après le premier appel — négligeable devant le coût de la réflexion (thinking). *Constaté le 05/12/2026, avec `pertinence` : le prompt passe de 10 600 à 19 400 caractères (≈ +3 000 tokens, résumé du socle ≈ 1 500 et consignes ≈ 1 500), soit moins d'un dixième de centime de plus par fiche une fois en cache.*
+
+## Décision 3 bis — Colonne `pertinence` : périmètre diagBruit, proposée par le LLM à l'extraction
+
+*Ajoutée le 05/12/2026.*
+
+- Colonne Notion `pertinence` (select), qui ne parle **que du périmètre** (l'effet étudié reste porté par `domaine_sante`, la qualité par `sens_conclusion` et `elements_probants`) :
+
+| Valeur | Sens |
+|---|---|
+| `Coeur diagBruit` | source **dans le périmètre** (Décision 3 ter) ou bruit environnemental sans source précisée, et son effet sur la santé ; y compris les expériences chez l'humain et les **études de mécanisme**, même chez l'animal ou sous forme de revue |
+| `Bruit parmi d'autres expositions` | le bruit n'est qu'un facteur parmi d'autres (exposome, pollution de l'air, espaces verts…), **sans résultat propre au bruit** |
+| `Source hors perimetre` | source non couverte aujourd'hui (éolien, drones, infrasons, loisirs et écouteurs, hôpital, voisinage, industrie seule) |
+
+*Version initiale à quatre valeurs, avec `Mecanisme ou etude animale` ; ramenée à trois le 05/12/2026 après le premier test (voir « Validation du lot 2 ») : les études de mécanisme font partie du cœur, car elles expliquent comment le bruit agit sur la santé.*
+
+- Les noms restent sans accents, comme les autres options du projet.
+- Nouveau champ `pertinence: Optional[Pertinence]` dans `EtudeExtraite`, sans valeur par défaut, produit dans **le même appel** que `verdict` : aucun appel de plus par étude.
+- `hors_perimetre` ne change pas : il écarte toujours, sans écrire de fiche, les cas sans aucun intérêt (bruit au travail, population non européenne, aucun lien bruit-santé, protocole sans résultats). `pertinence` classe les fiches **écrites**.
+- Comme `priorite`, elle **informe** ; la case `favori` décide.
+- ~~À trancher après la validation : n'accorder `priorite` = Haute qu'aux fiches `Coeur diagBruit`.~~ **Écarté le 05/12/2026** après mesure (voir « Validation du lot 2 ») : `priorite` ne change pas, la vue de tri se trie par `pertinence` puis `priorite`.
+
+**Pourquoi :** voir le constat du 05/12/2026 : les colonnes de qualité ne séparent plus les favoris, et les fiches écartées le sont pour une raison de périmètre. Une première proposition mêlait effet et source (`Bruit auditif ou de loisirs`). Elle a été écartée, car elle aurait cessé d'être juste au premier élargissement du périmètre (Décision 3 ter) : une étude sur des acouphènes après des concerts serait passée de « hors sujet » à « au cœur du sujet ».
+
+## Décision 3 ter — Un périmètre évolutif, défini à un seul endroit
+
+*Ajoutée le 05/12/2026.*
+
+diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil du projet, et l'outil de veille doit les suivre **sans refonte**. Le premier candidat est le **bruit de la musique amplifiée** (bars, salles, festivals), **vu du côté des riverains** (gêne, sommeil), et non du public des lieux.
+
+- La liste des **sources du périmètre** est une **constante unique** (`SOURCES_PERIMETRE`), injectée dans `PROMPT_SYSTEME` pour définir `Coeur diagBruit`. Aujourd'hui, elle couvre le bruit routier, ferroviaire et aérien.
+- **Élargir le périmètre** se fait en quatre gestes, sans toucher à la conception (liste reprise dans le `CLAUDE.md` de la veille) :
+  1. ajouter la source à `SOURCES_PERIMETRE`, avec sa population cible (riverains, public…) ;
+  2. ajouter ses expressions à `EXPRESSIONS_BRUIT` (`recherche_apis.py`), sinon ses études n'arrivent que par hasard ;
+  3. ajouter l'option correspondante à `OPTIONS_SOURCE_BRUIT`, puis au schéma Notion par migration (attention aux pièges des options Notion, Décision 2) ;
+  4. vérifier que la consigne `hors_perimetre` de `PROMPT_SYSTEME` n'écarte pas la nouvelle exposition (aujourd'hui : « exposition environnementale et résidentielle »).
+- **Conséquences d'un élargissement**, à accepter :
+  - le prompt change, le cache est invalidé une fois ;
+  - la recherche ramène plus de résultats, donc plus d'extractions payantes (dans la limite de `PLAFOND_PAR_API`) ;
+  - les fiches déjà classées `Source hors perimetre` ne se reclassent pas seules : il faut les reprendre (requête Notion, ou passage payant ciblé) ;
+  - en attendant une révision du socle, les études sur la nouvelle source ressortent en `Sujet absent du socle` : c'est le signal attendu (Décision 3).
+- La musique amplifiée **n'est pas ajoutée dans le lot 2**. Elle le sera dans une tâche à part, une fois décidée par l'équipe.
+
+**Pourquoi :** un périmètre écrit en dur dans les prompts et les listes obligerait à repenser la veille à chaque nouveau sujet. Le regrouper en une constante et une procédure courte rend l'évolution peu coûteuse et vérifiable, et le lot 2 n'est pas bloqué en attendant que l'équipe tranche.
 
 ## Décision 4 — Colonne `piste_actualite`, case manuelle
 
-Case à cocher, jamais écrite par le script. Affichée dans la section « Retenus » de la page. Ajoutée avec `verdict` par une nouvelle migration `creer_base_notion --ajouter-artefact <data_source_id>`, sur le modèle de `--ajouter-qualification`.
+Case à cocher, jamais écrite par le script. Affichée dans la section « Retenus » de la page. Ajoutée avec `verdict` et `pertinence` par une nouvelle migration `creer_base_notion --ajouter-artefact <data_source_id>`, sur le modèle de `--ajouter-qualification`.
 
 **Pourquoi :** même principe que `favori` : la décision revient au responsable du projet.
+
+## Validation du lot 2, avant de réactiver le cron
+
+*Ajoutée le 05/12/2026.*
+
+- Rejouer l'extraction sur les **56 fiches du run de contrôle** avec `analyse_relecture/tester_qualification.py`, adapté aux deux nouveaux champs. Rien n'est écrit dans Notion.
+- **Payant** : `--estimer` d'abord (gratuit), puis lancement complet après accord. L'ordre de grandeur est d'environ 1 $ (1 à 2 centimes par fiche).
+- **Critère** (« rappel avant précision ») : `Coeur diagBruit` doit retrouver **au moins 27 des 30 favoris** (90 %), même s'il retient aussi des non-favoris. On mesure en même temps ce que donnerait « Haute seulement si `Coeur diagBruit` » (Décision 3 bis).
+- `verdict` ne se mesure pas contre les favoris : il se relit sur quelques fiches.
+
+**Premier test (05/12/2026, 57 fiches dont la fiche ajoutée à la main le 04/12, 31 favoris, 1,46 $)** :
+- `Coeur diagBruit` : 25 fiches dont 20 favoris (80 %), mais seulement **20 favoris sur 30 retrouvés (67 %)** — critère non atteint ;
+- simulation « Haute seulement si `Coeur diagBruit` » : 13 fiches dont 12 favoris (92 %) ;
+- `verdict` : `Confirme` 12 fiches (83 % de favoris), `Nuance` 21 (67 %), `Sujet absent du socle` 20 (25 %), `Contredit` 0 ;
+- **coût par fiche doublé** : ~0,025 $ au lieu de ~0,012 $, probablement par la réflexion (thinking) que demande le jugement par rapport au socle. Un run normal coûtera environ deux fois plus par fiche (voir #257).
+
+Les 11 favoris manqués : 6 par des consignes trop strictes (4 sur un bruit environnemental non précisé classé hors périmètre, 1 expérience en laboratoire chez l'humain classée « mécanisme », 1 effet propre du bruit isolé classé « parmi d'autres expositions »), 2 études de mécanisme (dont une qui combine UK Biobank et la souris), 2 réellement hors périmètre (bruit hospitalier, revue de l'exposome), et 1 fiche écartée par la règle des populations non européennes.
+
+**Corrections** : `Mecanisme ou etude animale` fusionné dans `Coeur diagBruit` (décision de Martin), consignes élargies au bruit environnemental non précisé et aux études qui isolent l'effet du bruit, en cas de doute `Coeur diagBruit`. Les 31 fiches non classées `Coeur diagBruit` sont rejouées (`--rejouer hors-coeur`). Limite à garder en tête : les nouveaux exemples du prompt s'inspirent des fiches manquées, les tests suivants sont donc probablement optimistes.
+
+**Deuxième test (31 fiches rejouées, 0,84 $)** : 28 favoris sur 30 retrouvés (93 %), mais `Coeur diagBruit` regroupe 47 fiches sur 54 (60 % de favoris) : la colonne ne trie presque plus. Sur les 19 non-favoris au cœur, 5 sont des études de mécanisme (conforme à la décision), 5 sont au cœur du sujet mais écartées pour d'autres raisons (qualité, sujet trop pointu), et **9 sont des fuites** (audition, voix, paysages sonores, infrasons, mobilités, revues multi-expositions), dues à la consigne « en cas de doute, Coeur diagBruit », qui l'emportait sur les règles explicites. Sans ces fuites, le plafond est de 38 fiches et 74 % de favoris.
+
+**Troisième test (47 fiches du cœur rejouées, 1,21 $)**, après retrait de la consigne « en cas de doute » et précision des cas hors périmètre (audition, voix, paysages sonores, mobilités) et multi-expositions :
+
+| | 1er test | 2e test | **3e test** |
+|---|---|---|---|
+| Fiches `Coeur diagBruit` | 25 | 47 | **41** |
+| Part de favoris parmi elles | 80 % | 60 % | **68 %** |
+| Favoris retrouvés | 20 / 30 | 28 / 30 | **28 / 30 (93 %)** |
+
+6 fuites sur 9 corrigées, sans perte de favori. Les deux favoris hors cœur (bruit hospitalier, revue de l'exposome) sont réellement hors périmètre. `verdict` : `Confirme` 76 % de favoris, `Nuance` 68 %, `Sujet absent du socle` 20 %, `Contredit` 0. Coût total des tests : 3,51 $.
+
+**Conclusions (validées par Martin le 05/12/2026)** :
+1. **Critère atteint, réglage arrêté** : itérer encore sur les mêmes 57 fiches serait du sur-ajustement ; le premier run réel, sur des fiches neuves, jugera.
+2. **`priorite` inchangée** : la règle « Haute seulement si `Coeur diagBruit` » donnerait 24 fiches à 75 % de favoris contre 28 à 68 %, au prix d'un favori descendu en « A examiner ». Gain jugé trop faible face à la complexité ajoutée ; un tri ou un filtre sur `pertinence` dans la vue Notion suffit.
+3. **Coût d'un run doublé** (~0,026 $ par fiche contre ~0,012 $), à reprendre avec #257 (effort réduit ou extraction sans réflexion).
 
 ## Décision 5 — Rythme de 15 jours : semaine ISO paire, et plus de déclencheur `push`
 
@@ -137,3 +232,12 @@ Dans le workflow, après la génération : `actions/upload-pages-artifact` puis 
 4. **Déclencheur `push`** retiré.
 5. **Jinja2** retenu.
 6. **Regard « Enfants »** reporté à la version 2 de la page.
+
+## Arbitrages de la révision du lot 2 (05/12/2026)
+
+1. **Deux colonnes LLM** : `verdict` (rapport au socle, pour la page et la révision du socle) et `pertinence` (périmètre, pour le tri).
+2. **`pertinence` ne parle que du périmètre**, en trois valeurs après le premier test (les études de mécanisme sont au cœur) ; l'effet reste dans `domaine_sante`.
+3. **Périmètre évolutif** : une constante unique et une procédure en quatre gestes. Premier candidat : la musique amplifiée, côté riverains, dans une tâche à part.
+4. **Les favoris alimentent le socle** ; `verdict` signale les candidats à sa révision.
+5. **`priorite` = Haute réservée à `Coeur diagBruit`** : écartée après la mesure (gain trop faible), `priorite` inchangée.
+6. **Les études de mécanisme sont au cœur de diagBruit**, y compris chez l'animal ou en revue : elles expliquent comment le bruit agit.
