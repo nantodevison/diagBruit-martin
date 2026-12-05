@@ -229,3 +229,5 @@ __marimo__/
 *.bak-*
 # Exports locaux de la base Notion (veille bruit-sante)
 veille-bruit-sante/analyse_relecture/export/
+# Page HTML générée par etape5_artefact (publiée par le workflow, jamais commitée)
+veille-bruit-sante/site/

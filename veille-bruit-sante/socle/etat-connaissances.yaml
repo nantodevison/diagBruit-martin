@@ -189,10 +189,14 @@ effets:
       Vivre durablement exposé au bruit des transports augmente le risque de
       maladies du cœur, notamment d'infarctus. Le bruit agit comme un stress
       chronique, y compris pendant le sommeil, même quand on croit s'y être habitué.
+    # mise_en_avant ajoutées le 05/12/2026 (lot 4, page HTML) : marques d'affichage
+    # seules, contenu inchangé. L'actualisation 2025 passe dans le détail, car son
+    # +7 % aérien est fragile (voir « attention »).
     chiffres_cles:
       - texte: >-
           +8 % de risque d'infarctus et d'autres maladies des artères du cœur
           pour chaque hausse de 10 dB Lden du bruit routier (OMS, 2018).
+        mise_en_avant: true
         source: oms-2018-revue-cardio
         origine: fiche_notion
         verification: fait
@@ -201,6 +205,7 @@ effets:
           Actualisation 2025 : +2 % de risque de maladie cardiaque et +3 % de
           mortalité cardiaque par 10 dB Lden de bruit routier ; +7 % de mortalité
           cardiaque par 10 dB de bruit aérien.
+        mise_en_avant: false
         source: revisite-oms-2025
         origine: fiche_notion
         verification: fait
@@ -217,6 +222,7 @@ effets:
       - texte: >-
           49 000 nouveaux cas de maladies cardiovasculaires par an en Europe
           attribués au bruit des transports (2021).
+        mise_en_avant: true
         source: aee-2025-synthese
         origine: fiche_notion
         verification: fait
@@ -322,6 +328,7 @@ effets:
       la qualité de vie.
     chiffres_cles:
       - texte: Près de 17 millions d'Européens souffrent d'une gêne chronique due au bruit des transports.
+        mise_en_avant: true      # ajouté le 05/12/2026 (lot 4, marque d'affichage seule)
         source: aee-2025-synthese
         origine: fiche_notion
         verification: fait

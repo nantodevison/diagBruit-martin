@@ -91,6 +91,11 @@ main.py  (point d'entrée unique, un run hebdomadaire)
        ecriture.py          création des fiches
 ```
 
+- `etape5_artefact/` : page HTML publique (état des connaissances + « Retenus »),
+  générée par `generer_page.py` depuis le socle et la base Notion, en **lecture seule**
+  et sans LLM ; mise en forme dans `gabarit.html` (Jinja2), toutes les règles dans le
+  script. Sortie `site/index.html`, ignorée par Git. Voir
+  `docs/etape-5-conception-technique.md`, Décision 6.
 - `etape1_base_notion/` : création **ponctuelle** de la base, jamais appelée
   par `main.py`. Les listes d'options (`OPTIONS_DOMAINE_SANTE`, etc.) y sont
   définies et réutilisées par `extraction.py` : les modifier à un seul endroit.
@@ -115,6 +120,7 @@ cp .env.example .env          # ANTHROPIC_API_KEY, NOTION_API_KEY, NOTION_DATABA
 
 python main.py                               # run complet (étapes 2 + 3)
 python verifier_urls_existantes.py           # revérifie les URLs en base
+python -m etape5_artefact.generer_page       # page de synthèse -> site/index.html (gratuit)
 python -m etape1_base_notion.creer_base_notion <id_page_parente>   # une seule fois
 ```
 
@@ -152,6 +158,11 @@ push sur `main` depuis le 03/12/2026.
 - **Rappel avant précision** : l'utilisateur préfère trier plus de documents
   que manquer un favori potentiel. La `priorite` informe, la case `favori`
   (manuelle) décide.
+- **Page publique** : n'y publier que du contenu validé (socle au statut `valide`,
+  chiffres vérifiés, fiches cochées `favori`). Les champs de travail du socle
+  (`points_de_vigilance`, `attention`, `note`, `citation`) ne sont jamais affichés.
+  Tout chiffre du socle porte `mise_en_avant` (true ou false), sinon la génération
+  s'arrête.
 - Toute décision de conception est consignée dans le
   `docs/etape-N-conception-technique.md` concerné (format « Décision N — …
   **Pourquoi :** … »).

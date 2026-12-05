@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+{#
+  Gabarit de la page publique de la veille (Jinja2) — rempli par generer_page.py.
+  Toutes les règles (filtres, tris, chiffres publiables) sont dans le script : ce fichier
+  ne fait que la mise en forme. Les {{ ... }} sont échappés automatiquement (autoescape).
+  Aucune ressource externe (police, script, image) : la page fonctionne seule.
+#}
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{# Pas de référencement : la page est publique, mais réservée à l'équipe (cadrage, « Support »). #}
+<meta name="robots" content="noindex, nofollow">
+<title>Bruit et santé : état des connaissances — veille diagBruit</title>
+<style>
+  :root {
+    --texte: #1e1e1e; --texte-doux: #555; --fond: #fff; --fond-doux: #f5f5f4;
+    --bordure: #ddd; --accent: #000091;
+    --demontre: #18753c; --demontre-fond: #e3f4e8;
+    --probable: #8a4b00; --probable-fond: #fdf0dc;
+    --debattu: #4a4a4a; --debattu-fond: #ececec;
+    --alerte: #b34000; --alerte-fond: #fff1e8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color: var(--texte); background: var(--fond); }
+  main, header .contenu, footer .contenu { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { background: var(--accent); color: #fff; padding: 2rem 0 1.5rem; }
+  header h1 { margin: 0 0 .5rem; font-size: 1.8rem; line-height: 1.25; }
+  header p { margin: .25rem 0; }
+  .mention { display: inline-block; margin-top: .75rem; padding: .25rem .6rem; border-radius: 4px;
+             background: rgba(255,255,255,.15); font-size: .9rem; }
+  nav.sommaire { background: var(--fond-doux); border-bottom: 1px solid var(--bordure); }
+  nav.sommaire ul { max-width: 52rem; margin: 0 auto; padding: .6rem 1.25rem; list-style: none;
+                    display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .95rem; }
+  a { color: var(--accent); }
+  h2 { margin: 2.5rem 0 1rem; font-size: 1.45rem; border-bottom: 2px solid var(--accent); padding-bottom: .3rem; }
+  h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
+  .encadre { border-left: 5px solid var(--alerte); background: var(--alerte-fond);
+             padding: 1rem 1.25rem; margin: 2rem 0 0; border-radius: 0 6px 6px 0; }
+  .encadre h2 { border: 0; margin: 0 0 .5rem; font-size: 1.15rem; }
+  .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+  .chiffre { background: var(--fond-doux); border-radius: 6px; padding: 1rem; }
+  .chiffre .valeur { display: block; font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+  .effet { border: 1px solid var(--bordure); border-radius: 8px; padding: 1.25rem; margin: 1.25rem 0; }
+  .effet-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .niveau { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+  .niveau-demontre { color: var(--demontre); background: var(--demontre-fond); }
+  .niveau-probable { color: var(--probable); background: var(--probable-fond); }
+  .niveau-debattu { color: var(--debattu); background: var(--debattu-fond); }
+  .en-bref { font-size: 1.05rem; }
+  .pourquoi { font-style: italic; color: var(--texte-doux); }
+  ul.chiffres-effet { padding-left: 1.2rem; }
+  ul.chiffres-effet li { margin: .35rem 0; }
+  .sous-effets { list-style: none; padding: 0; margin: .5rem 0; }
+  .sous-effets li { margin: .25rem 0; }
+  .technique { color: var(--texte-doux); font-size: .9rem; }
+  details { margin: .75rem 0 0; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .nouveautes { font-size: .9rem; color: var(--texte-doux); margin: .75rem 0 0; }
+  .signal { color: var(--alerte); font-weight: 600; }
+  .references { font-size: .9rem; padding-left: 1.2rem; }
+  .etiquette { display: inline-block; padding: 0 .45rem; border-radius: 4px; font-size: .8rem;
+               background: var(--fond-doux); border: 1px solid var(--bordure); color: var(--texte-doux); }
+  .etiquette.relais { border-color: var(--probable); color: var(--probable); }
+  .etiquette.piste { border-color: var(--accent); color: #fff; background: var(--accent); }
+  .etiquette.alerte { border-color: var(--alerte); color: var(--alerte); }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; margin: .5rem 0; }
+  th, td { border: 1px solid var(--bordure); padding: .4rem .6rem; text-align: left; }
+  th { background: var(--fond-doux); }
+  dl.glossaire dt { font-weight: 700; margin-top: .75rem; }
+  dl.glossaire dd { margin: .1rem 0 0 0; }
+  .retenu { border-top: 1px solid var(--bordure); padding: 1rem 0; }
+  .retenu h3 { font-size: 1.05rem; }
+  .retenu .meta { font-size: .9rem; color: var(--texte-doux); margin: .25rem 0 .5rem; }
+  .retenu .etiquettes { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0; }
+  .liens { font-size: .9rem; }
+  .discret { color: var(--texte-doux); }
+  footer { margin-top: 3rem; padding: 1.5rem 0; background: var(--fond-doux); font-size: .9rem; color: var(--texte-doux); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="contenu">
+    <h1>Bruit des transports et santé : ce que l'on sait</h1>
+    <p>Veille scientifique de l'équipe diagBruit. État des connaissances (socle version {{ socle_version }},
+       révisé le {{ date_revision }}) et documents retenus.</p>
+    <p>Dernière récupération des publications : {{ derniere_recuperation }}.
+       Prochaine : {{ prochaine_recuperation }}.</p>
+    <span class="mention">Synthèse de veille, pas une expertise sanitaire.</span>
+  </div>
+</header>
+
+<nav class="sommaire" aria-label="Sommaire">
+  <ul>
+    <li><a href="#chiffres">Chiffres européens</a></li>
+    <li><a href="#effets">Effets sur la santé</a></li>
+    <li><a href="#pistes">Pistes à suivre</a></li>
+    <li><a href="#glossaire">Glossaire</a></li>
+    <li><a href="#retenus">Documents retenus ({{ retenus | length }})</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<aside class="encadre" aria-labelledby="titre-encadre">
+  <h2 id="titre-encadre">{{ encadre.titre }}</h2>
+  <p>{{ encadre.texte }}</p>
+  {% if encadre.references %}
+  <p class="liens">Source :
+    {% for ref in encadre.references %}<a href="{{ ref.lien }}">{{ ref.organisme or ref.titre }}{% if ref.annee %}, {{ ref.annee }}{% endif %}</a>{% if not loop.last %} ; {% endif %}{% endfor %}
+  </p>
+  {% endif %}
+</aside>
+
+<section id="chiffres">
+  <h2>Le bruit des transports en Europe</h2>
+  <div class="chiffres">
+    {% for chiffre in chiffres_europe_avant %}
+    <div class="chiffre"><span class="valeur">{{ chiffre.valeur }}</span>{{ chiffre.libelle }}</div>
+    {% endfor %}
+  </div>
+  {% if chiffres_europe_detail %}
+  <details>
+    <summary>Autres chiffres</summary>
+    <ul>
+      {% for chiffre in chiffres_europe_detail %}
+      <li>{{ chiffre.libelle }} : <strong>{{ chiffre.valeur }}</strong></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  <details>
+    <summary>Valeurs guides de l'OMS (2018)</summary>
+    <p>Niveaux au-delà desquels un effet sur la santé est établi, exprimés avec les indicateurs
+       des cartes de bruit (ceux qu'utilise diagBruit).</p>
+    <table>
+      <thead><tr><th scope="col">Source de bruit</th><th scope="col">Sur 24 h (Lden)</th><th scope="col">La nuit (Lnight)</th><th scope="col">Recommandation</th></tr></thead>
+      <tbody>
+        {% for v in valeurs_guides %}
+        <tr>
+          <td>{{ v.source_bruit }}</td>
+          {% if v.valeur is defined %}
+          <td colspan="2">{{ v.valeur }}</td>
+          {% else %}
+          <td>{{ v.lden_db }} dB</td>
+          <td>{% if v.lnight_db %}{{ v.lnight_db }} dB{% else %}aucune (preuves insuffisantes){% endif %}</td>
+          {% endif %}
+          <td>{{ v.force }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="liens">Source : <a href="{{ valeurs_guides_source.lien }}">{{ valeurs_guides_source.titre }}</a> ({{ valeurs_guides_source.organisme }}, {{ valeurs_guides_source.annee }}).</p>
+  </details>
+</section>
+
+<section id="effets">
+  <h2>Effets sur la santé</h2>
+  <details>
+    <summary>Comment lire les niveaux de preuve</summary>
+    <ul>
+      {% for niveau in niveaux %}
+      <li><span class="niveau niveau-{{ niveau.cle }}">{{ niveau.libelle }}</span> {{ niveau.definition }}</li>
+      {% endfor %}
+    </ul>
+  </details>
+
+  {% for effet in effets %}
+  <article class="effet" id="effet-{{ effet.id }}">
+    <div class="effet-tete">
+      <h3>{{ effet.nom }}</h3>
+      <span class="niveau niveau-{{ effet.niveau }}">{{ effet.niveau_libelle }}</span>
+    </div>
+    {% if effet.sous_effets %}
+    <ul class="sous-effets">
+      {% for s in effet.sous_effets %}
+      <li><span class="niveau niveau-{{ s.niveau }}">{{ s.niveau_libelle }}</span> {{ s.nom }}
+        {% if s.terme_technique %}<span class="technique">({{ s.terme_technique }})</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <p class="en-bref">{{ effet.en_bref }}</p>
+    {% if effet.chiffres_avant %}
+    <ul class="chiffres-effet">
+      {% for chiffre in effet.chiffres_avant %}
+      <li><strong>{{ chiffre.texte }}</strong>{% if chiffre.presentation %} <span class="discret">{{ chiffre.presentation }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if effet.pourquoi_important %}<p class="pourquoi">Pourquoi c'est important : {{ effet.pourquoi_important }}</p>{% endif %}
+    <details>
+      <summary>En savoir plus</summary>
+      <p>{{ effet.justification }}</p>
+      {% if effet.chiffres_detail %}
+      <ul class="chiffres-effet">
+        {% for chiffre in effet.chiffres_detail %}
+        <li>{{ chiffre.texte }}{% if chiffre.presentation %} <span class="discret">{{ chiffre.presentation }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <p><strong>Références</strong></p>
+      <ul class="references">
+        {% for ref in effet.references %}
+        <li><a href="{{ ref.lien }}">{{ ref.titre }}</a>{% if ref.organisme %}, {{ ref.organisme }}{% endif %}{% if ref.annee %} ({{ ref.annee }}){% endif %}
+          {% if ref.role %}<span class="etiquette{% if ref.est_relais %} relais{% endif %}">{{ ref.role }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    <p class="nouveautes">
+      {% if effet.nouveautes.total %}
+      {{ effet.nouveautes.total }} document(s) nouveau(x) depuis le {{ date_revision }}.
+      {% if effet.nouveautes.contredit %}<span class="signal">En contradiction avec cette synthèse : {{ effet.nouveautes.contredit }}.</span>{% endif %}
+      {% if effet.nouveautes.absent %}<span class="signal">Sur un sujet qu'elle ne couvre pas : {{ effet.nouveautes.absent }}.</span>{% endif %}
+      {% else %}
+      Aucun document nouveau depuis le {{ date_revision }}.
+      {% endif %}
+    </p>
+  </article>
+  {% endfor %}
+</section>
+
+<section id="pistes">
+  <h2>Pistes à suivre</h2>
+  <p>Effets étudiés, mais sur lesquels les synthèses ne concluent pas encore : ils ne sont pas présentés comme établis.</p>
+  {% for piste in pistes %}
+  <article class="effet">
+    <h3>{{ piste.nom }}</h3>
+    <p>{{ piste.etat }}</p>
+    <p class="liens">Source :
+      {% for ref in piste.references %}<a href="{{ ref.lien }}">{{ ref.titre }}</a>{% if not loop.last %} ; {% endif %}{% endfor %}
+    </p>
+    {% if piste.nouveautes.total %}<p class="nouveautes">{{ piste.nouveautes.total }} document(s) nouveau(x) depuis le {{ date_revision }}.</p>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section id="glossaire">
+  <h2>Glossaire</h2>
+  <dl class="glossaire">
+    {% for entree in glossaire %}
+    <dt>{{ entree.terme }}</dt>
+    <dd>{{ entree.definition }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+
+<section id="retenus">
+  <h2>Documents retenus</h2>
+  <p>Publications repérées par la veille depuis la dernière révision de la synthèse
+     ({{ date_revision }}), puis sélectionnées à la main. Les plus anciennes sont déjà prises
+     en compte dans la synthèse ci-dessus. Les pistes d'actualité, proposées pour le site de
+     diagBruit, apparaissent en premier.
+     {% if not retenus %}Aucun document retenu pour l'instant.{% endif %}</p>
+  {% for doc in retenus %}
+  <article class="retenu">
+    <h3>{% if doc.lien_etude %}<a href="{{ doc.lien_etude }}">{{ doc.titre }}</a>{% else %}{{ doc.titre }}{% endif %}</h3>
+    {% if doc.source %}<p class="meta">{{ doc.source }}</p>{% endif %}
+    <div class="etiquettes">
+      {% if doc.piste_actualite %}<span class="etiquette piste">Piste d'actualité</span>{% endif %}
+      {% if doc.type_libelle %}<span class="etiquette{% if doc.est_relais %} relais{% endif %}">{{ doc.type_libelle }}</span>{% endif %}
+      {% if doc.verdict_libelle %}<span class="etiquette{% if doc.verdict_alerte %} alerte{% endif %}">{{ doc.verdict_libelle }}</span>{% endif %}
+      {% for domaine in doc.domaines_libelles %}<span class="etiquette">{{ domaine }}</span>{% endfor %}
+    </div>
+    {% if doc.resultat_cle %}<p><strong>Conclusion :</strong> {{ doc.resultat_cle }}</p>{% endif %}
+    {% if doc.resume %}
+    <details>
+      <summary>Résumé</summary>
+      <p>{{ doc.resume }}</p>
+    </details>
+    {% endif %}
+    {% if doc.lien_notion %}<p class="liens"><a class="discret" href="{{ doc.lien_notion }}">Fiche Notion (équipe)</a></p>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+</main>
+
+<footer>
+  <div class="contenu">
+    <p>Synthèse de veille, pas une expertise sanitaire. Les niveaux de preuve reprennent
+       l'appréciation de l'OMS (2018) et de l'ANSES ; chaque chiffre affiché a été vérifié dans sa source.</p>
+    <p>Page générée automatiquement le {{ date_generation }} à partir du socle validé et de la base de veille de l'équipe diagBruit.</p>
+  </div>
+</footer>
+
+</body>
+</html>

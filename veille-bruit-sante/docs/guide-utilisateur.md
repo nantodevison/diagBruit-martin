@@ -66,6 +66,22 @@ Tu n'as rien d'autre à faire : la case **`ajout_manuel`** est cochée automatiq
 début du run, ou en lançant `regenerer_resumes`, qui lit l'auteur de la fiche). Elle
 garantit que ta fiche ne décale pas la recherche du run suivant.
 
+### Ce que tes choix publient sur la page de synthèse
+
+La page de synthèse (`python -m etape5_artefact.generer_page`, puis publiée sur GitHub
+Pages) est **publique** : non référencée, mais lisible par qui a le lien.
+
+- **Cocher `favori` publie la fiche** dans « Retenus », si elle a été ajoutée depuis la
+  dernière révision du socle : titre, `resultat_cle`, `resume`, `type_document`,
+  `verdict`, effets, lien vers l'étude et lien vers la fiche Notion (ce dernier ne
+  s'ouvre que pour les membres de l'espace). Avant de cocher, vérifie que ces textes
+  peuvent être lus par un tiers.
+- **`piste_actualite`** fait remonter le favori en tête de « Retenus ».
+- Chaque effet du socle affiche le **nombre de documents nouveaux** depuis la révision du
+  socle : les fiches `Coeur diagBruit` (relues ou non), plus tes favoris et tes ajouts
+  manuels.
+- Rien d'autre de la base n'est publié : les fiches non retenues restent dans Notion.
+
 ## 3. Les colonnes de la base
 
 Le script n'écrit **jamais** dans les colonnes que tu remplis toi-même (`favori`,

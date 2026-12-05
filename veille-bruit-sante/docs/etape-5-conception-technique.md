@@ -207,6 +207,16 @@ Ce que la page affiche (repris du cadrage) : encadré « À ne pas confondre » 
 
 **Pourquoi :** une page statique se publie sans serveur, gratuitement, et Jinja2 sépare la mise en page (HTML) de la logique (Python), ce qui la rend plus facile à relire et à retoucher qu'un HTML construit par concaténation de chaînes. Aucun appel LLM : tout le texte vient du socle validé ou des fiches relues.
 
+**Lot 4 réalisé le 05/12/2026 (carte #252).** Précisions apportées en le codant, validées par Martin :
+- **« Retenus » = favoris ajoutés depuis `date_revision`** du socle, pistes d'actualité en tête, puis du plus récent au plus ancien (31 fiches au 05/12, contre 88 favoris en tout). Les favoris plus anciens ont servi à rédiger le socle, qui les résume déjà ; une page qui sert à proposer des actualités n'a pas à les relister.
+- **Liens** : chaque document retenu renvoie vers l'étude (`doi_url`), plus un lien discret « Fiche Notion (équipe) ». Conséquence acceptée : le titre et l'identifiant des pages Notion sont publics (la fiche ne s'ouvre que pour les membres de l'espace).
+- **Comptes de nouveautés** : fiches ajoutées depuis `date_revision`, `pertinence` = `Coeur diagBruit`, **ou** retenues par l'utilisateur (`favori`, `ajout_manuel`). Sans ce filtre, une étude sur les éoliennes gonflerait le compte « Gêne » ; le choix de l'utilisateur couvre les fiches antérieures au lot 2, sans `pertinence` (run de contrôle). Une fiche à plusieurs étiquettes compte dans chaque effet.
+- **Jamais publiés** : `points_de_vigilance`, `attention`, `note`, `citation` et les alias du socle (consignes de rédaction internes). Publiés en plus de la liste ci-dessus : le tableau des valeurs guides OMS 2018 (indicateurs de diagBruit), la légende des niveaux de preuve.
+- **`mise_en_avant` obligatoire** sur chaque chiffre du socle, sinon la génération s'arrête : une valeur par défaut « mis en avant » affichait en gras le +7 % aérien que le socle juge fragile. Les quatre chiffres qui n'en avaient pas l'ont reçu (marques d'affichage seules, socle toujours en v1.1).
+- **Dates** : dernière récupération = `date_ajout` la plus récente hors ajouts manuels (règle de `main.py`) ; prochaine = prochain lundi de semaine ISO paire, strictement après le jour de génération (règle du workflow, Décision 5).
+- **Hors lot 4** : l'appel du script dans le workflow et le déploiement sur Pages relèvent du lot 5 (Décision 7, carte #253).
+- Constat : les textes de l'extraction (`resume`, `resultat_cle`) sont écrits sans accents, ce qui se voit sur la page publique ; correction proposée dans une carte à part.
+
 ## Décision 7 — Publication sur GitHub Pages du fork (actions manuelles)
 
 *Mise à jour du 04/12/2026 : la veille a quitté le fork pour le dépôt personnel
