@@ -32,7 +32,15 @@ jobs:
       run:
         working-directory: veille-bruit-sante
     steps:
-      - uses: actions/checkout@v4
+      # Actions épinglées sur l'empreinte (SHA) de leur version, au 06/12/2026 : ce code ne
+      # peut plus changer sous nos pieds, même si l'étiquette de version est déplacée.
+      # Dependabot (.github/dependabot.yml) propose les mises à jour par PR. Toutes
+      # tournent sous Node 24 (Node 20 n'est plus maintenu).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Le workflow ne pousse jamais rien : inutile de garder le jeton GitHub sur la
+          # machine, où une dépendance installée par pip pourrait le lire.
+          persist-credentials: false
 
       # Rythme de 15 jours (Décision 5 de docs/etape-5-conception-technique.md) : GitHub
       # ne sait pas planifier « tous les 15 jours », le cron reste donc hebdomadaire et la
@@ -60,7 +68,7 @@ jobs:
           fi
 
       # Python et les dépendances servent chaque semaine : la page est toujours régénérée.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -86,7 +94,7 @@ jobs:
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
 
       # Le chemin d'une action (`uses`) part de la racine du dépôt, pas de working-directory.
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: veille-bruit-sante/site
 
@@ -103,4 +111,4 @@ jobs:
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
       - id: deploiement
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

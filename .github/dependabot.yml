@@ -1,0 +1,26 @@
+# Dependabot : propose par PR les nouvelles versions des actions GitHub du dépôt.
+#
+# Pourquoi : les actions des workflows sont épinglées sur l'empreinte (SHA) d'une
+# version précise (décision du 06/12/2026), pour qu'un code déjà relu ne puisse pas
+# changer sans nous. Elles ne se mettent donc plus à jour toutes seules : Dependabot
+# ouvre une PR qui remplace l'empreinte et le commentaire « # vX.Y.Z ». On relit les
+# notes de version, on fusionne, puis on teste par un lancement manuel « page seule ».
+#
+# Une PR Dependabot ne lance aucun run payant : le workflow de la veille n'a pas de
+# déclencheur push ni pull_request.
+#
+# Les dépendances Python (requirements.txt) ne sont pas suivies ici : leur montée de
+# version se fait volontairement, en testant (CLAUDE.md de la veille).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"           # cherche dans .github/workflows/
+    schedule:
+      interval: "monthly"
+    # Une seule PR pour toutes les actions, plutôt qu'une par action.
+    groups:
+      actions-github:
+        patterns: ["*"]
+    commit-message:
+      prefix: "fix"
+      include: "scope"

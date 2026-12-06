@@ -240,6 +240,7 @@ Dans le workflow, après la génération : `actions/upload-pages-artifact` puis 
 - **Si la veille échoue**, la page n'est pas régénérée : la version précédente reste en ligne, et l'échec se voit dans l'e-mail de GitHub.
 - **Identifiant Notion dans les journaux** : la bibliothèque `notion_client` journalisait l'identifiant de la base (« Could not find database with ID… ») lors de la résolution data source / base, sans qu'il soit masqué (réécrit avec des tirets). Les journaux d'un dépôt public étant publics, `notion_utils.resoudre_data_source_id` essaie désormais le data source d'abord, coupe cet avertissement, et ses propres messages d'erreur ne citent plus l'identifiant. Aucun run n'avait encore eu lieu sur ce dépôt : rien n'a fuité.
 - **Activation de Pages** (Settings > Pages > Source « GitHub Actions ») : faite à la main par Martin.
+- **06/12/2026 — actions à jour et épinglées** : `checkout` v7 et `setup-python` v7 (Node 24, Node 20 n'étant plus maintenu) ; les quatre actions sont épinglées sur l'empreinte (SHA) de leur version, et `.github/dependabot.yml` propose les mises à jour une fois par mois, en une seule PR. `checkout` ne conserve plus le jeton GitHub (`persist-credentials: false`). **Pourquoi :** le workflow manipule les clés Anthropic et Notion ; une étiquette de version (`@v7`) peut être déplacée vers un autre code si le compte de l'éditeur est compromis (cas réel : `tj-actions/changed-files`, 2025), pas une empreinte.
 
 ## Arbitrages de la validation (17/11/2026)
 
