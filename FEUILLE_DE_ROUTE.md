@@ -11,11 +11,9 @@ décisions. Gardez-le court.
 
 <!-- début kanban : section régénérée par taches.py, ne pas modifier à la main -->
 ## Kanban (Grist)
-_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-05 00:51_
+_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-06 03:04_
 
 ### 🖐️ À faire
-- [ ] #252 Artefact lot 4 : script de génération de la page HTML (Jinja2) (Haute, EPIC « Veille-Santé »)
-- [ ] #253 Artefact lot 5 : publication sur GitHub Pages de diagBruit-martin (Haute, EPIC « Veille-Santé »)
 - [ ] #285 PLU : question à l'équipe de dev sur la séparation des géométries Box préprod/prod, et chargement du 067 en préprod pour l'ATIP (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #286 PLU : après les retours de l'ATIP, envoi et publication en prod, liens Legifrance (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #287 PLU : proposition automatique des slugs et contrôle dès la saisie (maillon faible) (Haute, EPIC « Urbanisme-PLU »)
@@ -26,6 +24,7 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - [ ] #288 PLU : étape 7, refuser le dépôt Box d'un fichier géométrie déjà présent (Moyenne, EPIC « Urbanisme-PLU »)
 - [ ] #290 PLU : mesurer les sous-secteurs oubliés par zone_urba_auto, corriger g308 (Moyenne, EPIC « Urbanisme-PLU »)
 - [ ] #298 Fiches vides (titre seul) : les signaler ou ne pas les extraire (Moyenne, EPIC « Veille-Santé »)
+- [ ] #301 Extraction : rédiger resume et resultat_cle avec les accents (Moyenne, EPIC « Veille-Santé »)
 - [ ] #255 Artefact v2 : regard transversal Enfants (Basse, EPIC « Veille-Santé »)
 - [ ] #256 Diagnostiquer les 2 échecs d'extraction sur des pages Inserm (Basse, EPIC « Veille-Santé »)
 - [ ] #258 Canal web : un contexte propre à chaque source (Basse, EPIC « Veille-Santé »)
@@ -34,12 +33,13 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - [ ] #289 PLU : vérifier l'occurrence 2_67239 (PADD, « axes routiers ») (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #291 PLU : documenter le décalage de la couche texte des PDF « modèle » (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #292 PLU : relire les titres et messages fixes (vocabulaire juridique) (Basse, EPIC « Urbanisme-PLU »)
-- [ ] #299 Élargir la veille à la musique amplifiée (riverains) (Basse, EPIC « Veille-Santé »)
 
 ### ♻️ En cours
 - [ ] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
 
 ### ✅ Fait
+- [x] #252 Artefact lot 4 : script de génération de la page HTML (Jinja2) (Haute, EPIC « Veille-Santé »)
+- [x] #253 Artefact lot 5 : publication sur GitHub Pages de diagBruit-martin (Haute, EPIC « Veille-Santé »)
 - [x] #254 Run de contrôle de la veille de bout en bout (Haute, EPIC « Veille-Santé »)
 - [x] #263 Corriger la recherche API (requêtes, pagination, clé OpenAlex) avant le run de contrôle (Haute, EPIC « Veille-Santé »)
 - [x] #293 Relire les 76 fiches du run de contrôle (Haute, EPIC « Veille-Santé »)
@@ -50,18 +50,22 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 
 ## Veille bruit-santé (`veille-bruit-sante/`)
 
-### Où on en est (05/12/2026)
-- Lot 2 livré (#250, commit 8893981) : `pertinence` et `verdict` proposés à l'extraction,
-  `piste_actualite` manuelle, colonnes créées dans Notion. **Cron réactivé** : premier run
-  automatique lundi 07/12 (semaine 50), rattrapage depuis le 03/12.
+### Où on en est (06/12/2026)
+- Lots 4 et 5 livrés (#252, #253) : la page de synthèse est publiée chaque lundi sur
+  https://nantodevison.github.io/diagBruit-martin/ (non référencée). Testée par deux
+  lancements manuels « page seule ».
+- Lot 2 livré (#250) ; **premier run automatique complet lundi 07/12** (semaine 50) :
+  veille payante, rattrapage depuis le 03/12, puis publication de la page.
 - Coût de l'extraction environ doublé (~0,026 $ par fiche contre ~0,012 $).
 
 ### Prochaines étapes
-1. **Lundi 07/12 — relire les fiches du premier run** avec la vue « À relire » triée par
-   `pertinence` puis `priorite` (vue à régler dans Notion : voir le guide d'utilisation).
-   Si `pertinence` et `verdict` tiennent sur ces fiches neuves, passer #250 en Fait.
-2. **#252 — lot 4** : génération de la page HTML (Jinja2).
-3. **#253 — lot 5** : publication sur GitHub Pages de `diagBruit-martin`.
+1. **Lundi 07/12 — vérifier le premier run** (onglet Actions) : réussite des deux jobs,
+   et **aucun identifiant Notion dans le journal** (vérifié en local seulement pour
+   `main.py`).
+2. **Relire les fiches du premier run** avec la vue « À relire » triée par `pertinence`
+   puis `priorite`. Si `pertinence` et `verdict` tiennent sur ces fiches neuves, passer
+   #250 en Fait. Cocher `favori` publie la fiche : voir le guide d'utilisation.
+3. **#301** : accents dans `resume` et `resultat_cle` (visible sur la page publique).
 
 En parallèle, selon le temps : #257 (coût de l'extraction, devenu plus urgent), #298 (fiches
 vides), #258 (place du canal web, donc de la littérature grise), #283 (rattrapage
@@ -82,6 +86,10 @@ vides), #258 (place du canal web, donc de la littérature grise), #283 (rattrapa
   retirés, `main` local du clone de l'équipe recalé sur `upstream/main`.
 
 #### Artefact de synthèse (étape 5)
+- 05–06/12 — Lot 4 (#252) : `etape5_artefact/generer_page.py` + gabarit Jinja2, lecture
+  seule de Notion ; 31 « Retenus », 31 nouveautés. Lot 5 (#253) : workflow à deux jobs,
+  Pages activé, identifiant Notion retiré des journaux, actions Node 24 épinglées par
+  SHA avec Dependabot.
 - 05/12 — Relecture des fiches du run de contrôle (#293) : 30 favoris sur 56 restantes,
   20 fiches vides supprimées. Lot 2 (#250) : `pertinence` (3 valeurs) et `verdict`
   ajoutés à l'extraction, périmètre en une constante (`perimetre.py`), résumé du socle
@@ -214,6 +222,16 @@ vides), #258 (place du canal web, donc de la littérature grise), #283 (rattrapa
 - 2026-12-05 — `priorite` inchangée (règle « Haute si Coeur diagBruit » écartée) et
   réglage de `pertinence` arrêté après trois tests — gain trop faible, et itérer sur
   les mêmes fiches serait du sur-ajustement ; le premier run réel jugera.
+- 2026-12-05 — « Retenus » limité aux favoris ajoutés depuis la révision du socle — les
+  plus anciens ont servi à le rédiger ; la page sert à proposer des actualités.
+- 2026-12-05 — Liens publiés : l'étude, plus un lien discret vers la fiche Notion —
+  utile à l'équipe ; titre et identifiant des pages Notion deviennent publics (accepté).
+- 2026-12-05 — `mise_en_avant` obligatoire sur chaque chiffre du socle — une valeur par
+  défaut mettait en avant le +7 % aérien jugé fragile.
+- 2026-12-06 — Lancement manuel du workflow = page seule par défaut — tester sans payer.
+- 2026-12-06 — Actions épinglées par SHA, mises à jour par Dependabot (mensuel) — le
+  workflow manipule les clés Anthropic et Notion ; une étiquette de version peut être
+  déplacée, pas une empreinte.
 
 ## Urbanisme PLU (`poc-urbanisme-plu/`)
 
