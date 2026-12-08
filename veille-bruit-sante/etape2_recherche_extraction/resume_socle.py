@@ -36,8 +36,30 @@ def resume_socle(chemin: Path = CHEMIN_SOCLE) -> str:
         for sous_effet in effet.get("sous_effets", []):
             lignes.append(f"  - {sous_effet['nom']} : {niveaux[sous_effet['niveau_preuve']]}.")
         lignes.append(f"  En bref : {_une_ligne(effet['en_bref'])}")
+        # Ajouté le 08/12/2026 (carte #250) : la justification du niveau de preuve dit ce
+        # que le socle sait SOURCE PAR SOURCE (« preuves faibles pour la route et les
+        # éoliennes »…). Sans elle, le LLM jugeait « Sujet absent du socle » une étude sur
+        # la gêne due aux éoliennes, alors que le socle en parle.
+        if effet.get("justification_niveau"):
+            lignes.append(f"  Preuves : {_une_ligne(effet['justification_niveau'])}")
         for chiffre in effet.get("chiffres_cles", []):
             lignes.append(f"  Chiffre : {_une_ligne(chiffre['texte'])}")
+
+    # Ajouté le 08/12/2026 (carte #250) : les valeurs guides de l'OMS, une par source. Elles
+    # servent aussi à dire au LLM de quelles sources le socle parle : une étude sur une
+    # source absente de cette liste relève de « Sujet absent du socle ».
+    guides = socle["valeurs_guides_oms_2018"]["valeurs"]
+    lignes += ["", "Valeurs guides de l'OMS (2018), par source de bruit :"]
+    for guide in guides:
+        if "valeur" in guide:  # valeur rédigée (loisirs), sans Lden ni Lnight
+            niveau = guide["valeur"]
+        else:
+            nuit = (f"{guide['lnight_db']} dB Lnight" if guide.get("lnight_db")
+                    else "pas de valeur de nuit (preuves trop faibles)")
+            niveau = f"{guide['lden_db']} dB Lden, {nuit}"
+        lignes.append(f"- {guide['source_bruit']} : {niveau} (recommandation {guide['force']}).")
+    lignes.append("Sources de bruit dont le socle parle : "
+                  + ", ".join(guide["source_bruit"] for guide in guides) + ".")
 
     encadre = socle["encadre_a_ne_pas_confondre"]
     lignes += ["", f"Encadre [{encadre['etiquette_notion']}] — {encadre['titre']} : "

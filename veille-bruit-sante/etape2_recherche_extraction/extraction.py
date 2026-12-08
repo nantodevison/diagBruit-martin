@@ -297,26 +297,32 @@ pertinence a null si contenu_insuffisant est true.
 
 ## Verdict par rapport au socle
 
-Le socle ci-dessous resume ce qui est etabli sur les effets du bruit des transports sur la \
-sante. verdict (une seule valeur) dit ce que le document apporte par rapport a lui, pour \
-l'effet ou les effets qu'il etudie :
-- Confirme : le document va dans le sens du socle (meme effet, meme direction, ordre de \
-grandeur compatible).
-- Nuance : il ne contredit pas le socle mais le precise ou pourrait faire evoluer un \
+Le socle ci-dessous resume ce qui est etabli sur les effets du bruit sur la sante, effet \
+par effet. Il dit aussi ce que l'on sait source par source (lignes "Preuves", valeurs \
+guides de l'OMS, liste des sources dont il parle). verdict (une seule valeur) dit ce que \
+le document apporte par rapport a lui, pour l'effet ou les effets qu'il etudie.
+
+Applique les regles suivantes DANS L'ORDRE et retiens la premiere qui convient :
+1. null : contenu_insuffisant est true, ou le document ne produit pas de conclusion \
+propre sur un effet (sens_conclusion = Pas de conclusion propre).
+2. Sujet absent du socle : le socle ne dit rien du sujet. Soit l'effet etudie n'est ni un \
+effet etabli, ni une piste emergente, ni l'encadre (theme hors socle, effet non liste). \
+Soit la source de bruit etudiee ne figure pas dans la liste des sources dont le socle \
+parle (pompes a chaleur, drones, bruit hospitalier...) — et cela meme si pertinence vaut \
+Coeur diagBruit, car une source peut etre dans le perimetre sans etre encore dans le \
+socle. Un bruit environnemental, urbain ou residentiel sans source precisee se compare \
+au bruit des transports : il n'est pas absent du socle.
+3. Contredit : le document conclut a l'oppose du socle (absence d'effet la ou le socle \
+parle d'effet demontre ou probable, ou l'inverse).
+4. Nuance : il ne contredit pas le socle mais le precise ou pourrait faire evoluer un \
 niveau de preuve — effet plus fort ou plus faible qu'annonce, limite a une sous-population \
 ou a une source, effet "debattu" ou "probable" nettement mieux etaye, piste emergente qui \
-se renforce.
-- Contredit : il conclut a l'oppose du socle (absence d'effet la ou le socle parle d'effet \
-demontre ou probable, ou l'inverse).
-- Sujet absent du socle : l'effet ou la source etudies ne sont pas couverts par le socle \
-(theme hors socle, source hors perimetre, effet non liste). Une source de la liste \
-ci-dessus peut ne pas etre traitee par le socle (les pompes a chaleur, par exemple) : \
-c'est alors Sujet absent du socle, meme si pertinence vaut Coeur diagBruit. A l'inverse, \
-si le resume du socle ci-dessous parle de cette source pour l'effet etudie, compare le \
-document a ce qu'il en dit.
-Juge sur la conclusion du document, pas sur son titre. Laisse verdict a null si \
-contenu_insuffisant est true, ou si le document ne produit pas de conclusion propre sur un \
-effet (sens_conclusion = Pas de conclusion propre).
+se renforce, source pour laquelle le socle juge les preuves faibles et que le document \
+documente mieux.
+5. Confirme : dans tous les autres cas, c'est-a-dire quand le document va dans le sens du \
+socle (meme effet, meme direction, ordre de grandeur compatible) sans rien lui ajouter \
+qui puisse le faire reviser.
+Juge sur la conclusion du document, pas sur son titre.
 
 Socle :
 """ + resume_socle() + """

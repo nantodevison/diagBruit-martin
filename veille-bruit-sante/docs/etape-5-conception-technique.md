@@ -154,10 +154,35 @@ diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil d
 **Essai (0,45 $, rien d'écrit dans Notion).** Extraction rejouée sur 18 des 19 fiches avec `tester_qualification --depuis 2026-12-08` : `Coeur diagBruit` retrouve les 6 favoris sur 6, et aucune fiche hors périmètre n'est un favori. Les trois sujets reçoivent la bonne source (`Eolien`, `Pompes a chaleur`, `Routier`).
 
 **Limites connues :**
-- **`verdict` ne suit pas.** L'étude sur les éoliennes et celle sur les pompes à chaleur ressortent en `Sujet absent du socle`. Pour les pompes à chaleur, c'est exact : le socle n'en dit rien. Pour l'éolien, le socle complet en parle (gêne, valeur guide de l'OMS), mais le résumé injecté dans le prompt (`resume_socle.py`) ne reprend pas ces passages. Pour que `verdict` devienne utile sur ces sources, il faut réviser le socle ou son résumé.
-- **`verdict` paraît instable** : pour deux favoris, le verdict de l'essai diffère de celui de la fiche Notion (`Nuance` ↔ `Sujet absent du socle`). Cause non établie : variation du modèle, contenu source différent (résumé OpenAlex à l'essai), ou correction manuelle.
-- **Aucune fiche ancienne à reclasser** : `pertinence` est vide sur les 161 fiches antérieures au 08/12/2026 (elle n'a jamais été remplie rétroactivement).
-- **La colonne `source_bruit` de Notion garde 39 anciennes étiquettes libres** (« éoliennes », « bruit éolien », « trafic routier »…), qui datent d'avant la liste fermée. Un nettoyage sur le modèle de la Décision 2 les ramènerait aux six options.
+- **`verdict` ne suivait pas** : l'étude sur les éoliennes et celle sur les pompes à chaleur ressortaient en `Sujet absent du socle`, et le verdict paraissait instable. Traité le même jour, voir ci-dessous.
+- **Les pompes à chaleur restent `Sujet absent du socle`**, et c'est exact : le socle n'en dit rien. Ce verdict ne changera que si le socle est révisé à la main pour traiter cette source.
+- **Aucune fiche ancienne à reclasser** : `pertinence` et `verdict` sont vides sur les 160 fiches antérieures au 08/12/2026, dont 88 favoris (elles n'ont jamais été remplies rétroactivement). Carte Grist #323.
+- **La colonne `source_bruit` de Notion garde 39 anciennes étiquettes libres** (« éoliennes », « bruit éolien », « trafic routier »…), qui datent d'avant la liste fermée ; 100 fiches sur 179 en portent. Un nettoyage sur le modèle de la Décision 2 les ramènerait aux six options. Carte Grist #322.
+
+### Verdict : ce que le socle dit par source, règles ordonnées, mesure de stabilité (08/12/2026)
+
+*Carte Grist #250.*
+
+**Constat, sur les résultats d'essai déjà payés (69 fiches) :**
+- `verdict` sait distinguer : les favoris se répartissent en 13 `Confirme`, 17 `Nuance` et 5 `Sujet absent du socle` ; les non-favoris en 5, 6 et 20.
+- il est instable : sur 56 fiches passées plusieurs fois, 15 ont changé de verdict. Ce chiffre mélange deux causes, car la consigne avait changé entre les passages ;
+- le résumé du socle transmis au modèle ne disait rien des sources : ni que les preuves sur la gêne sont « faibles pour la route et les éoliennes », ni les valeurs guides de l'OMS.
+
+**Trois corrections :**
+1. **`resume_socle.py`** ajoute, pour chaque effet, sa ligne « Preuves » (champ `justification_niveau` du socle), puis les valeurs guides de l'OMS et la liste des sources dont le socle parle. Le prompt passe de 22 200 à 25 500 caractères (environ 1 100 tokens de plus, lus depuis le cache après le premier appel).
+2. **La consigne de `verdict`** devient une suite de règles à appliquer **dans l'ordre**, la première qui convient l'emporte : `null` (contenu insuffisant ou pas de conclusion propre), `Sujet absent du socle` (effet non listé, ou source absente de la liste des sources du socle, même si elle est dans le périmètre), `Contredit`, `Nuance`, puis `Confirme` par défaut. Les définitions ne changent pas ; seul l'ordre est imposé, pour que deux lectures du même document aboutissent à la même valeur.
+3. **`tester_qualification.py`** enregistre avec chaque résultat l'**empreinte de la consigne** qui l'a produit, et son bilan mesure la **stabilité** : parmi les fiches passées au moins deux fois sous la même consigne, combien reçoivent la même valeur. `--rejouer tout` relance toutes les fiches déjà testées.
+
+**Essai (0,76 $ en deux passages, rien d'écrit dans Notion), sur les fiches du 08/12/2026 :**
+- `pertinence` : `Coeur diagBruit` retrouve les 6 favoris sur 6, aux deux passages ;
+- l'étude sur les éoliennes passe en `Nuance` (le modèle lit maintenant ce que le socle en dit), celle sur les pompes à chaleur reste `Sujet absent du socle` ;
+- **stabilité, à consigne identique, sur les 10 fiches `Coeur diagBruit`** : `verdict` identique pour 8 fiches, `pertinence` et `hors_perimetre` pour 9.
+
+**Les deux fiches instables sont des cas limites**, pas des erreurs franches :
+- une expérience en laboratoire (bruit urbain à 85-95 dB, stress accru, décision inchangée) oscille entre `Nuance` et `Sujet absent du socle` : le stress relève de la santé mentale, que le socle traite, mais pas la prise de décision ;
+- une étude mêlant bruit au travail et hors travail, avec les acouphènes comme médiateur, est tantôt écartée (hors périmètre), tantôt gardée.
+
+**Limite :** dix fiches ne font pas une statistique. La mesure est maintenant outillée ; elle se refait à faible coût (environ 2,5 centimes par fiche et par passage) sur un lot plus grand si un doute revient.
 
 ## Décision 4 — Colonne `piste_actualite`, case manuelle
 

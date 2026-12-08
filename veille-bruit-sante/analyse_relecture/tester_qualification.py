@@ -12,7 +12,13 @@ lancement à l'autre pour ne jamais payer deux fois la même fiche) et export/qu
                                     # seulement les fiches ajoutées depuis cette date
     python -m analyse_relecture.tester_qualification --depuis 2026-12-03 --rejouer coeur
                                     # relance les fiches classées Coeur diagBruit
-                                    # (hors-coeur : celles qui ne le sont pas)
+                                    # (hors-coeur : celles qui ne le sont pas ;
+                                    #  tout : toutes les fiches déjà testées)
+
+Stabilité : chaque résultat garde l'empreinte de la consigne (PROMPT_SYSTEME) qui l'a
+produit. Relancer deux fois les mêmes fiches sans toucher à la consigne (--rejouer) permet
+de mesurer si le modèle redonne les mêmes `pertinence` et `verdict` : le bilan le calcule
+dès qu'une fiche a au moins deux passages sous la consigne en cours.
 
 Le bilan croise aussi `pertinence` avec les favoris et simule la règle « Haute seulement si
 Coeur diagBruit » (etape-5-conception-technique.md, validation du lot 2). Avec --depuis, il
@@ -25,6 +31,7 @@ testées : sans contenu, le prompt les classe hors périmètre, ce qui fausserai
 """
 import argparse
 import csv
+import hashlib
 import json
 from datetime import date
 from pathlib import Path
@@ -56,6 +63,11 @@ CARACTERES_PAR_TOKEN_PROMPT = 2.9
 # Même fenêtre que le premier run de la base (rattrapage sur 10 ans), pour que `nouveaute`
 # soit calculée comme elle l'aurait été à l'époque.
 DATE_DEPUIS = date(2016, 8, 26)
+
+# Empreinte de la consigne en cours (10 premiers caractères de son SHA-256). Deux résultats
+# ne se comparent, pour la stabilité, que s'ils portent la même empreinte : sinon on ne sait
+# pas si un verdict a changé à cause du modèle ou à cause de la consigne (carte #250).
+EMPREINTE_PROMPT = hashlib.sha256(extraction.PROMPT_SYSTEME.encode("utf-8")).hexdigest()[:10]
 
 
 def _charger_fiches(depuis: str = "") -> list:
@@ -113,10 +125,22 @@ def estimer(fiches: list) -> None:
     print(f"Coût estimé : ~{cout:.2f} $ (fourchette prudente : {cout * 0.7:.2f} à {cout * 1.5:.2f} $)")
 
 
+def _tous_les_passages() -> list:
+    """Tous les résultats enregistrés, dans l'ordre : une fiche relancée y figure plusieurs
+    fois (contrairement à _deja_faits, qui ne garde que son dernier résultat)."""
+    if not CHEMIN_RESULTATS.exists():
+        return []
+    with open(CHEMIN_RESULTATS, encoding="utf-8") as f:
+        return [json.loads(ligne) for ligne in f]
+
+
 def _a_rejouer(resultat: dict, mode: str) -> bool:
-    """Fiche déjà testée et envoyée dans Notion, que l'on veut relancer après une correction
-    des consignes de pertinence : mode "hors-coeur" (la correction élargit le cœur) ou
-    "coeur" (la correction le resserre)."""
+    """Fiche déjà testée, que l'on veut relancer : mode "tout" (mesure de stabilité, ou
+    consigne modifiée), ou, après une correction des consignes de pertinence, "hors-coeur"
+    (la correction élargit le cœur) ou "coeur" (elle le resserre). Ces deux derniers modes
+    ne reprennent pas les fiches écartées (hors périmètre), qui n'iraient pas dans Notion."""
+    if mode == "tout":
+        return True
     if resultat["hors_perimetre"]:
         return False
     au_coeur = resultat.get("pertinence") == "Coeur diagBruit"
@@ -165,7 +189,7 @@ def tester(fiches: list, limite: int, rejouer: str = "") -> None:
             resultat = {
                 "page_id": fiche["page_id"], "favori": fiche["favori"] == "oui",
                 "a_fichier": bool(fiche["fichier"]), "methode_contenu": fiche["_contenu"]["methode"],
-                "cout": cout, **etude,
+                "cout": cout, "empreinte_prompt": EMPREINTE_PROMPT, **etude,
             }
             sortie.write(json.dumps(resultat, ensure_ascii=False) + "\n")
             sortie.flush()  # un arrêt en cours de route ne perd pas ce qui est payé
@@ -217,6 +241,32 @@ def bilan_artefact(resultats: list) -> None:
     _tableau("=== verdict ===", dans_notion, lambda r: r.get("verdict"), (*OPTIONS_VERDICT, None))
 
 
+def bilan_stabilite(page_ids: set = None) -> None:
+    """Le modèle redonne-t-il la même réponse quand on lui repose la même question ?
+
+    Ne compare que les passages faits avec la consigne en cours (EMPREINTE_PROMPT), sur les
+    fiches qui en ont au moins deux. Pour chaque champ, compte les fiches dont tous les
+    passages donnent la même valeur, puis liste celles qui divergent."""
+    par_fiche: dict = {}
+    for r in _tous_les_passages():
+        if r.get("empreinte_prompt") == EMPREINTE_PROMPT and (page_ids is None or r["page_id"] in page_ids):
+            par_fiche.setdefault(r["page_id"], []).append(r)
+    repetees = [passages for passages in par_fiche.values() if len(passages) > 1]
+    if not repetees:
+        return  # aucune fiche passée deux fois sous cette consigne : rien à mesurer
+
+    print(f"\n=== stabilité : {len(repetees)} fiche(s) passée(s) au moins deux fois "
+          f"sous la consigne en cours ({EMPREINTE_PROMPT}) ===")
+    for champ in ("hors_perimetre", "pertinence", "verdict"):
+        stables = [p for p in repetees if len({r.get(champ) for r in p}) == 1]
+        print(f"  {champ:15} identique pour {len(stables)}/{len(repetees)} fiche(s)")
+        for passages in repetees:
+            valeurs = [str(r.get(champ) or "-") for r in passages]
+            if len(set(valeurs)) > 1:
+                print(f"      {' / '.join(valeurs)} | fav={'oui' if passages[-1]['favori'] else 'non'} "
+                      f"| {passages[-1]['titre'][:55]}")
+
+
 def bilan(page_ids: set = None) -> None:
     """Tableau favori (choix manuel) × priorite (règle), plus un CSV à relire.
 
@@ -250,6 +300,7 @@ def bilan(page_ids: set = None) -> None:
     print(f"Coût cumulé : {sum(r.get('cout', 0) for r in resultats):.3f} $")
 
     bilan_artefact(resultats)
+    bilan_stabilite(page_ids)
 
     colonnes = [
         "favori", "priorite", "pertinence", "verdict", "hors_perimetre", "motif_exclusion", "contenu_insuffisant",
@@ -274,9 +325,10 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="nombre max de fiches à tester")
     parser.add_argument("--depuis", default="", metavar="AAAA-MM-JJ",
                         help="seulement les fiches ajoutées dans Notion à cette date ou après")
-    parser.add_argument("--rejouer", choices=("coeur", "hors-coeur"), default="",
-                        help="relance les fiches déjà testées classées (coeur) ou non (hors-coeur) "
-                             "Coeur diagBruit, après une correction des consignes de pertinence")
+    parser.add_argument("--rejouer", choices=("coeur", "hors-coeur", "tout"), default="",
+                        help="relance des fiches déjà testées : classées Coeur diagBruit (coeur), "
+                             "non classées ainsi (hors-coeur), ou toutes (tout, pour mesurer la "
+                             "stabilité ou après une correction des consignes)")
     args = parser.parse_args()
 
     fiches = _charger_fiches(args.depuis)
