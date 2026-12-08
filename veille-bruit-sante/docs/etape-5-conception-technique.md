@@ -5,7 +5,7 @@
 ## Vue d'ensemble
 
 ```
-lundi 6 h UTC (cron hebdomadaire)
+lundi 6 h 17 UTC (cron hebdomadaire)
   ├─ semaine paire  : python main.py            (veille payante, Décision 5)
   └─ chaque semaine : python -m etape5_artefact.generer_page   (gratuit, Décision 6)
                         lit socle/etat-connaissances.yaml + base Notion
@@ -187,7 +187,7 @@ Les 11 favoris manqués : 6 par des consignes trop strictes (4 sur un bruit envi
 04/12/2026 dans `.github/workflows/veille-bruit-sante.yml` (étape « Semaine ISO
 paire ? »). La génération de la page chaque semaine viendra avec le lot 4.*
 
-- Le cron reste hebdomadaire (`0 6 * * 1`) : GitHub ne sait pas planifier « tous les 15 jours ».
+- Le cron reste hebdomadaire (`17 6 * * 1`, décalé hors de l'heure ronde le 07/12/2026) : GitHub ne sait pas planifier « tous les 15 jours ».
 - Une étape du workflow calcule le numéro de semaine ISO (`date +%V`) ; `main.py` ne tourne que **les semaines paires**. Un lancement manuel (`workflow_dispatch`) tourne toujours. *(Modifié le 05/12/2026, lot 5 : un lancement manuel ne lance la veille que si la case « veille » est cochée ; par défaut, il ne publie que la page.)*
 - La génération de la page (Décision 6), gratuite, tourne **chaque semaine**, pour que les « Retenus » cochés entre deux runs apparaissent sans attendre.
 - Le déclencheur `push` sur `main` est **retiré**.

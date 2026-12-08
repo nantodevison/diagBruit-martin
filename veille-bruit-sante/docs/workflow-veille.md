@@ -11,7 +11,7 @@ décidées mais pas encore codées (voir `FEUILLE_DE_ROUTE.md` à la racine du d
 
 ```mermaid
 flowchart TD
-    GA["⏰ Lancement tous les 15 jours<br/>GitHub Actions, lundi 6 h UTC<br/>(prêt avant 8 h à Paris)"] --> DATE["Date de départ<br/>= dernière date_ajout dans Notion"]
+    GA["⏰ Lancement tous les 15 jours<br/>GitHub Actions, lundi 6 h 17 UTC<br/>(prêt avant 8 h à Paris)"] --> DATE["Date de départ<br/>= dernière date_ajout dans Notion"]
     DATE --> RECH{{"Recherche de documents"}}
     RECH -.-> WEB["Recherche web — désactivée le 04/12/2026<br/>web_search, domaines de la liste blanche"]
     RECH --> API["API scientifiques<br/>OpenAlex, Europe PMC<br/>bruit environnemental ET santé,<br/>toutes les pages (plafond 300 par API)"]

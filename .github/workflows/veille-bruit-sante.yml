@@ -4,8 +4,9 @@ on:
   schedule:
     # Hors de l'heure ronde : GitHub retarde ou abandonne davantage de runs planifiés à
     # l'heure pile (celui du lundi 07/12/2026 à 6h UTC n'a jamais été lancé).
+    # L'heure n'est pas garantie : un essai planifié le 07/12/2026 à 17h37 UTC est parti
+    # avec 12 heures de retard. Ne rien faire dépendre de l'heure exacte du lancement.
     - cron: "17 6 * * 1" # lundi 6h17 UTC (8h17/7h17 heure de Paris selon l'été/hiver)
-    - cron: "37 17 7 12 *" # ESSAI ponctuel du 07/12/2026 à 17h37 UTC, à retirer ensuite
   # Lancement manuel (onglet Actions > « Run workflow ») : par défaut, il ne fait que
   # régénérer et publier la page, gratuitement. Cocher « veille » pour lancer aussi le
   # run payant (décision du 05/12/2026, lot 5).

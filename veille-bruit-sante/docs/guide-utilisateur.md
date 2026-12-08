@@ -11,7 +11,7 @@ celles qui comptent (`favori`) et de les marquer comme lues (`statut`)**.
 ## 1. Lancer le run
 
 **Le run tourne seul tous les 15 jours** : GitHub Actions, dépôt `diagBruit-martin`, le
-lundi à 6 h UTC des semaines ISO paires. Le workflow `veille-bruit-sante.yml` peut aussi
+lundi à 6 h 17 UTC des semaines ISO paires. Le workflow `veille-bruit-sante.yml` peut aussi
 être lancé à la main depuis l'onglet *Actions* (bouton *Run workflow*), ou en local :
 
 ```bash
