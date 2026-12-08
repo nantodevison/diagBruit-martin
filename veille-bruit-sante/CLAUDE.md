@@ -50,8 +50,9 @@ des lieux).
 `docs/etape-5-conception-technique.md`, Décision 3 ter) :
 1. `SOURCES_PERIMETRE` : ajouter la source et sa population cible. Cette liste
    définit `Coeur diagBruit` (colonne `pertinence`) dans `PROMPT_SYSTEME` ;
-2. `EXPRESSIONS_BRUIT` (`recherche_apis.py`) : ajouter ses mots-clés de
-   recherche ;
+2. `SOURCES_ET_BRUIT` (`recherche_apis.py`) : ajouter une paire « noms de la
+   source ET mots de bruit » (ou une expression figée dans
+   `EXPRESSIONS_BRUIT`) ;
 3. `OPTIONS_SOURCE_BRUIT` (`creer_base_notion.py`), puis le schéma Notion par
    la migration `creer_base_notion --completer-source-bruit` ;
 4. relire la consigne `hors_perimetre` de `PROMPT_SYSTEME`, pour qu'elle
@@ -59,6 +60,12 @@ des lieux).
 
 Ensuite, reprendre les fiches déjà classées `Source hors perimetre` qui
 relèvent de la nouvelle source : elles ne se reclassent pas seules.
+
+Tant que le socle ne dit rien d'une source, ses études ressortent en
+`Sujet absent du socle`. Pour l'y faire entrer sans attendre une révision
+d'ensemble : une entrée dans `sources_emergentes` du socle (citation
+vérifiée dans le document, `version` incrémentée, `date_revision`
+inchangée). Détail : Décision 3 ter, « Socle 1.2 ».
 
 ## Architecture
 

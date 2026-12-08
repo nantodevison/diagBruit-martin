@@ -34,7 +34,7 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from notion_client import Client
 
-from etape1_base_notion.creer_base_notion import OPTIONS_DOMAINE_SANTE
+from etape1_base_notion.creer_base_notion import OPTIONS_DOMAINE_SANTE, OPTIONS_SOURCE_BRUIT
 from etape2_recherche_extraction.resume_socle import CHEMIN_SOCLE
 from notion_utils import resoudre_data_source_id
 
@@ -123,6 +123,14 @@ def verifier_concordance(socle: dict) -> None:
             "Le socle et OPTIONS_DOMAINE_SANTE ne concordent plus (Décision 1).\n"
             f"  Seulement dans le socle : {sorted(etiquettes_socle - options_notion) or 'aucune'}\n"
             f"  Seulement dans OPTIONS_DOMAINE_SANTE : {sorted(options_notion - etiquettes_socle) or 'aucune'}")
+
+    # Une source émergente du socle doit porter le nom d'une option de source_bruit : c'est
+    # par ce nom que le modèle fait le lien entre une étude et ce que le socle en dit.
+    inconnues = [s["source_bruit"] for s in socle.get("sources_emergentes", [])
+                 if s["source_bruit"] not in OPTIONS_SOURCE_BRUIT]
+    if inconnues:
+        raise ErreurGeneration(
+            f"Source(s) émergente(s) du socle absente(s) de OPTIONS_SOURCE_BRUIT : {inconnues}.")
 
 
 def _texte(valeur) -> str:
@@ -307,6 +315,12 @@ def preparer_contexte(socle: dict, fiches: list, aujourdhui: date) -> dict:
                "references": _references(socle, p.get("references")),
                "nouveautes": _nouveautes(comptes, p["etiquette_notion"])}
               for p in socle["pistes_emergentes"]]
+    # Sources de bruit émergentes (socle 1.2) : même présentation que les pistes, sans
+    # compte de nouveautés (ceux-ci se font par effet, pas par source). Comme pour les
+    # chiffres, rien n'est publié tant que le texte n'a pas été vérifié dans sa source.
+    sources_emergentes = [{"nom": s["nom"], "etat": _texte(s["etat"]),
+                           "references": _references(socle, s.get("references"))}
+                          for s in socle.get("sources_emergentes", []) if _publiable(s)]
 
     # Libellé affiché pour chaque étiquette domaine_sante d'une fiche (avec accents).
     noms_domaines = {e["etiquette_notion"]: e["nom"] for e in socle["effets"]}
@@ -354,6 +368,7 @@ def preparer_contexte(socle: dict, fiches: list, aujourdhui: date) -> dict:
         "valeurs_guides_source": _references(socle, [socle["valeurs_guides_oms_2018"]["source"]])[0],
         "effets": effets,
         "pistes": pistes,
+        "sources_emergentes": sources_emergentes,
         "glossaire": [{"terme": terme, "definition": _texte(definition)}
                       for terme, definition in socle["glossaire"].items()],
         "retenus": retenus,

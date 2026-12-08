@@ -127,7 +127,7 @@ diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil d
 - La liste des **sources du périmètre** est une **constante unique** (`SOURCES_PERIMETRE`), injectée dans `PROMPT_SYSTEME` pour définir `Coeur diagBruit`. Elle couvrait le bruit routier, ferroviaire et aérien ; l'éolien et les pompes à chaleur s'y ajoutent le 08/12/2026 (voir « Premier élargissement » ci-dessous).
 - **Élargir le périmètre** se fait en quatre gestes, sans toucher à la conception (liste reprise dans le `CLAUDE.md` de la veille) :
   1. ajouter la source à `SOURCES_PERIMETRE`, avec sa population cible (riverains, public…) ;
-  2. ajouter ses expressions à `EXPRESSIONS_BRUIT` (`recherche_apis.py`), sinon ses études n'arrivent que par hasard ;
+  2. ajouter ses mots-clés de recherche (`recherche_apis.py`), sinon ses études n'arrivent que par hasard : une paire « source ET bruit » dans `SOURCES_ET_BRUIT` (le cas général, depuis le 08/12/2026), ou une expression figée dans `EXPRESSIONS_BRUIT` ;
   3. ajouter l'option correspondante à `OPTIONS_SOURCE_BRUIT`, puis au schéma Notion par la migration `python -m etape1_base_notion.creer_base_notion --completer-source-bruit` (elle tient compte des pièges des options Notion, Décision 2) ;
   4. vérifier que la consigne `hors_perimetre` de `PROMPT_SYSTEME` n'écarte pas la nouvelle exposition (aujourd'hui : « exposition environnementale et résidentielle »).
 - **Conséquences d'un élargissement**, à accepter :
@@ -147,7 +147,7 @@ diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil d
 
 **Les quatre gestes, appliqués :**
 1. `SOURCES_PERIMETRE` : ajout de `Eolien` et de `Pompes a chaleur` (riverains) ; les motos sont nommées dans `Routier`, y compris sur les routes fréquentées pour le loisir.
-2. `EXPRESSIONS_BRUIT` : ajout de `wind turbine sound`, `wind farm noise`, `heat pump noise`, `motorcycle noise`. Effet mesuré sur la recherche depuis le 26/08/2026 : un seul résultat de plus sur OpenAlex, aucun sur Europe PMC. Les expressions générales attrapaient déjà ces études.
+2. Mots-clés de recherche : d'abord quatre expressions figées (`wind turbine sound`, `wind farm noise`, `heat pump noise`, `motorcycle noise`), qui n'ajoutaient qu'un résultat en trois mois et demi. Remplacées le même jour par des paires « source ET bruit » (`SOURCES_ET_BRUIT`), voir « Recherche : des paires source ET bruit » ci-dessous.
 3. `OPTIONS_SOURCE_BRUIT` et schéma Notion : les deux options sont créées par la nouvelle migration `--completer-source-bruit`, qui renvoie les options existantes avec les nouvelles (une liste envoyée à Notion remplace la précédente) et compare les noms sans tenir compte de la casse.
 4. Consigne `hors_perimetre` : rien à changer (« exposition environnementale et résidentielle » couvre ces sources). La consigne de `pertinence` est réécrite : l'éolien sort de la liste « hors périmètre », et deux faux amis sont nommés (le trafic de loisir est du bruit routier ; les pompes à chaleur sont dans la liste bien que ce soit un bruit de voisinage).
 
@@ -155,7 +155,7 @@ diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil d
 
 **Limites connues :**
 - **`verdict` ne suivait pas** : l'étude sur les éoliennes et celle sur les pompes à chaleur ressortaient en `Sujet absent du socle`, et le verdict paraissait instable. Traité le même jour, voir ci-dessous.
-- **Les pompes à chaleur restent `Sujet absent du socle`**, et c'est exact : le socle n'en dit rien. Ce verdict ne changera que si le socle est révisé à la main pour traiter cette source.
+- **Les pompes à chaleur restaient `Sujet absent du socle`**, à juste titre : le socle n'en disait rien. Traité le même jour par le socle 1.2, voir « Socle 1.2 : les sources émergentes ».
 - **Aucune fiche ancienne à reclasser** : `pertinence` et `verdict` sont vides sur les 160 fiches antérieures au 08/12/2026, dont 88 favoris (elles n'ont jamais été remplies rétroactivement). Carte Grist #323.
 - **La colonne `source_bruit` de Notion garde 39 anciennes étiquettes libres** (« éoliennes », « bruit éolien », « trafic routier »…), qui datent d'avant la liste fermée ; 100 fiches sur 179 en portent. Un nettoyage sur le modèle de la Décision 2 les ramènerait aux six options. Carte Grist #322.
 
@@ -183,6 +183,45 @@ diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil d
 - une étude mêlant bruit au travail et hors travail, avec les acouphènes comme médiateur, est tantôt écartée (hors périmètre), tantôt gardée.
 
 **Limite :** dix fiches ne font pas une statistique. La mesure est maintenant outillée ; elle se refait à faible coût (environ 2,5 centimes par fiche et par passage) sur un lot plus grand si un doute revient.
+
+### Recherche : des paires « source ET bruit » (08/12/2026)
+
+**Constat.** Les mots-clés de bruit étaient des expressions figées (`"wind turbine noise"`). Un titre qui dit « noise from wind turbines » ou « wind turbine infrasound » leur échappe. Mesure sur les publications depuis 2016, en comparant la recherche de la veille à une requête de référence large (la source et un mot de bruit dans le titre, plus un terme de santé) :
+
+| Sujet | API | Référence | Attrapées avant | Attrapées après |
+|---|---|---|---|---|
+| Pompes à chaleur | OpenAlex | 5 | 3 | 4 |
+| Pompes à chaleur | Europe PMC | 2 | 2 | 2 |
+| Éolien | OpenAlex | 210 | 101 | 162 |
+| Éolien | Europe PMC | 81 | 68 | 80 |
+| Motos | OpenAlex | 13 | 8 | 13 |
+| Motos | Europe PMC | 4 | 3 | 4 |
+
+Parmi les études manquées sur l'éolien, une vingtaine relevaient de la veille (infrasons et gêne, sommeil, risque cardiovasculaire, enquêtes auprès des riverains).
+
+**Décision.** `SOURCES_ET_BRUIT` (`recherche_apis.py`) ajoute à la requête, pour chaque source, la condition « un des noms de la source ET un des mots de bruit », dans n'importe quel ordre : `wind turbine(s)` ou `wind farm(s)` avec `noise`, `sound` ou `infrasound` ; `heat pump(s)` avec `noise` ou `sound` ; `motorcycle(s)` ou `motorbike(s)` avec `noise`. Le mot `acoustic` est laissé de côté : il ramenait surtout la surveillance des pales par émission acoustique. Les études encore manquées après correction sont de ce type.
+
+**Coût.** Sur la recherche depuis le 26/08/2026, 2 sources de plus sur 213 : négligeable.
+
+**Limites.**
+- Les pompes à chaleur restent un sujet rare (5 publications en dix ans avec un terme de santé) : un run sans aucun résultat sur ce sujet est normal.
+- La veille ne lit que ce qui **entre** dans les API depuis son dernier passage (Décision 12 de l'étape 2). Les études déjà publiées sur ces trois sujets ne remonteront pas d'elles-mêmes : il faudrait un rattrapage ciblé (carte Grist #283).
+
+### Socle 1.2 : les sources émergentes (08/12/2026)
+
+**Constat.** Le socle est organisé par effet. Une source n'y apparaît que par les valeurs guides de l'OMS, qui ne couvrent pas les pompes à chaleur : une étude sur cette source ressortait donc en `Sujet absent du socle`, quel que soit son contenu.
+
+**Décision.** Nouvelle rubrique `sources_emergentes` dans `socle/etat-connaissances.yaml`, sur le modèle des `pistes_emergentes` mais pour une **source** : `id`, `source_bruit` (option Notion), `nom`, `etat`, `origine`, `verification`, `citation`, `references`. Première entrée : les pompes à chaleur, d'après la revue systématique de 2026 retenue en favori le 08/12/2026 (niveau de preuve faible). Les extraits cités ont été retrouvés mot pour mot dans le résumé de l'article (Europe PMC), par script.
+
+- `resume_socle.py` transmet cette rubrique au modèle et ajoute la source à la liste de celles dont le socle parle ;
+- `generer_page.py` et `gabarit.html` l'affichent dans « Pistes à suivre », si le texte est vérifié ;
+- `generer_page.py` refuse une source émergente dont le nom n'est pas une option de `source_bruit`.
+
+**`date_revision` ne bouge pas.** Cette date sert de frontière à la page : seuls les documents ajoutés après elle sont affichés dans « Retenus » et comptés comme nouveaux. La déplacer au 08/12/2026 aurait retiré de la page 31 des 37 favoris affichés (ceux ajoutés début décembre), qui n'ont pas encore été intégrés au socle. Elle est donc réservée aux révisions d'ensemble ; un ajout ponctuel incrémente `version` et met à jour le nouveau champ `date_modification`.
+
+**Essai (0,22 $, rien d'écrit dans Notion).** L'étude sur les pompes à chaleur passe de `Sujet absent du socle` à `Confirme`, ce qui est attendu puisque le socle s'appuie sur elle. Les autres verdicts ne changent pas ; `Coeur diagBruit` retrouve toujours 6 favoris sur 6.
+
+**Pour ajouter une autre source au socle :** une entrée dans `sources_emergentes`, sa référence dans `references`, la citation vérifiée dans le document, `version` incrémentée, le tout par commit.
 
 ## Décision 4 — Colonne `piste_actualite`, case manuelle
 

@@ -46,9 +46,18 @@ EXPRESSIONS_BRUIT = [
     "residential noise", "neighbourhood noise", "neighborhood noise", "night noise",
     "urban noise", "noise exposure", "noise annoyance", "noise burden",
     "wind turbine noise", "noise pollution",
-    # Ajoutées le 08/12/2026 avec l'élargissement du périmètre (perimetre.py) : éolien,
-    # pompes à chaleur, motos. « wind turbine noise » y était déjà.
-    "wind turbine sound", "wind farm noise", "heat pump noise", "motorcycle noise",
+]
+# Sources du périmètre dont les titres ne suivent pas une expression figée (08/12/2026,
+# élargissement du périmètre, voir perimetre.py). « wind turbine noise » ne trouve ni
+# « noise from wind turbines » ni « wind turbine infrasound » : sur les publications depuis
+# 2016, une vingtaine d'études de santé sur l'éolien échappaient ainsi à la recherche.
+# Chaque ligne se lit : (un des noms de la source) ET (un des mots de bruit), dans
+# n'importe quel ordre. « acoustic » n'est pas un mot de bruit ici : il ramenait surtout
+# la surveillance des pales par émission acoustique.
+SOURCES_ET_BRUIT = [
+    (["wind turbine", "wind turbines", "wind farm", "wind farms"], ["noise", "sound", "infrasound"]),
+    (["heat pump", "heat pumps"], ["noise", "sound"]),
+    (["motorcycle", "motorcycles", "motorbike", "motorbikes"], ["noise"]),
 ]
 # Termes de santé : au moins un doit figurer dans le titre ou le résumé.
 TERMES_SANTE = [
@@ -69,7 +78,12 @@ def _ou(termes: list[str]) -> str:
     return " OR ".join(f'"{t}"' if " " in t else t for t in termes)
 
 
-REQUETE_BRUIT = _ou(EXPRESSIONS_BRUIT)
+# Requête de bruit : une des expressions figées, OU une des paires « source ET bruit ».
+REQUETE_EXPRESSIONS = _ou(EXPRESSIONS_BRUIT)
+REQUETE_BRUIT = " OR ".join(
+    [REQUETE_EXPRESSIONS]
+    + [f"(({_ou(sources)}) AND ({_ou(bruits)}))" for sources, bruits in SOURCES_ET_BRUIT]
+)
 REQUETE_SANTE = _ou(TERMES_SANTE)
 
 

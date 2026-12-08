@@ -229,6 +229,9 @@ que le titre des études venues de cette API.
   `"noise pollution"`…) croisées avec 17 termes de santé (`sleep`, `cardiovascular`,
   `annoyance`, `cognitive`, `children`…). Listes dans `recherche_apis.py`
   (`EXPRESSIONS_BRUIT`, `TERMES_SANTE`), validées par l'utilisateur.
+  *Complété le 08/12/2026 par des paires « source ET bruit » (`SOURCES_ET_BRUIT`) pour
+  l'éolien, les pompes à chaleur et les motos, dont les titres ne suivent pas une
+  expression figée : voir `etape-5-conception-technique.md`, Décision 3 ter.*
 - **Rôles complémentaires des deux API.** Europe PMC cherche le bruit dans le titre et le
   résumé (`TITLE_ABS`). OpenAlex le cherche **dans le titre seulement** (la santé reste
   cherchée dans le titre ou le résumé) et se limite à `type:article|review`.

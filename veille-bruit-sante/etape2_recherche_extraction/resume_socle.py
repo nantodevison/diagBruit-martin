@@ -58,8 +58,20 @@ def resume_socle(chemin: Path = CHEMIN_SOCLE) -> str:
                     else "pas de valeur de nuit (preuves trop faibles)")
             niveau = f"{guide['lden_db']} dB Lden, {nuit}"
         lignes.append(f"- {guide['source_bruit']} : {niveau} (recommandation {guide['force']}).")
-    lignes.append("Sources de bruit dont le socle parle : "
-                  + ", ".join(guide["source_bruit"] for guide in guides) + ".")
+
+    # Ajouté le 08/12/2026 (socle 1.2) : les sources émergentes, que l'OMS ne couvre pas
+    # mais dont le socle dit l'état des connaissances (les pompes à chaleur). Une étude sur
+    # l'une d'elles se compare à cet état, au lieu de ressortir « Sujet absent du socle ».
+    emergentes = socle.get("sources_emergentes", [])
+    if emergentes:
+        lignes += ["", "Sources de bruit emergentes (preuves encore faibles) :"]
+        for source in emergentes:
+            lignes.append(f"- {source['nom']} [source_bruit : {source['source_bruit']}] : "
+                          f"{_une_ligne(source['etat'])}")
+
+    lignes += ["", "Sources de bruit dont le socle parle : "
+               + ", ".join([guide["source_bruit"] for guide in guides]
+                           + [source["nom"] for source in emergentes]) + "."]
 
     encadre = socle["encadre_a_ne_pas_confondre"]
     lignes += ["", f"Encadre [{encadre['etiquette_notion']}] — {encadre['titre']} : "

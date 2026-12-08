@@ -28,15 +28,21 @@
 #
 # Comment le faire évoluer ?
 #   Toute modification passe par un commit : l'historique Git sert de trace des
-#   validations et des révisions. Incrémenter « version » et « date_revision ».
+#   validations et des révisions. Incrémenter « version » à chaque modification.
+#   « date_revision » ne change que lors d'une révision D'ENSEMBLE, c'est-à-dire
+#   quand tous les documents retenus jusque-là ont été pris en compte : la page
+#   n'affiche dans « Retenus » et ne compte comme « nouveaux » que les documents
+#   ajoutés après cette date. Un ajout ponctuel (une source, un chiffre) met à
+#   jour « date_modification » et laisse « date_revision » en place.
 # =============================================================================
 
-version: "1.1"
+version: "1.2"
 statut: valide               # brouillon | valide
 date_redaction: 2026-09-30
-date_revision: 2026-11-17    # date de la dernière révision validée
+date_revision: 2026-11-17    # date de la dernière révision d'ensemble validée
+date_modification: 2026-12-08  # dernier ajout ponctuel (v1.2 : source émergente « pompes à chaleur »)
 redige_par: premier jet Claude, à partir de l'export de la base Notion du 30/09/2026
-valide_par: Martin Schoreisz # validation effet par effet, 30/09 et 02/10/2026 ; v1.1 (chiffre gêne) le 17/11/2026
+valide_par: Martin Schoreisz # validation effet par effet, 30/09 et 02/10/2026 ; v1.1 (chiffre gêne) le 17/11/2026 ; v1.2 (pompes à chaleur) le 08/12/2026
 
 # -----------------------------------------------------------------------------
 # Échelle des niveaux de preuve
@@ -586,6 +592,38 @@ pistes_emergentes:
     references: [aee-2025-synthese]
     alias_domaine_sante: [démence, maladie d'Alzheimer, déclin cognitif]
 
+# -----------------------------------------------------------------------------
+# Sources de bruit émergentes : sources entrées dans le périmètre de diagBruit
+# (etape2_recherche_extraction/perimetre.py), que l'OMS (2018) ne couvre pas et
+# pour lesquelles les preuves sont encore faibles. Même logique que les pistes
+# émergentes, mais pour une SOURCE et non pour un effet.
+# -----------------------------------------------------------------------------
+# À quoi sert cette rubrique ?
+#   - sur la page : un encart par source, dans « Pistes à suivre » ;
+#   - pour la veille : le résumé du socle transmis au modèle reprend « etat ».
+#     Une étude nouvelle sur cette source est alors comparée à cet état
+#     (Confirme / Nuance / Contredit) au lieu de ressortir « Sujet absent du
+#     socle ».
+# source_bruit : option de la colonne source_bruit de Notion (creer_base_notion.py).
+# Ajoutée le 08/12/2026 (version 1.2), après la relecture des fiches du jour.
+sources_emergentes:
+  - id: pompes_a_chaleur
+    source_bruit: Pompes a chaleur
+    nom: Pompes à chaleur
+    etat: >-
+      Une revue systématique de 2026 (25 études, sur les pompes à chaleur
+      qui puisent la chaleur dans l'air, donc à unité extérieure) conclut que
+      leur bruit peut gêner les voisins,
+      perturber leur concentration et leur sommeil. Le niveau de preuve reste
+      faible : petits échantillons, méthodes très différentes d'une étude à
+      l'autre. À niveau sonore égal, ce bruit pourrait gêner davantage que le
+      bruit routier ; ce premier indice reste à confirmer. Les effets à long
+      terme sur la santé ne sont pas connus.
+    origine: fiche_notion
+    verification: fait          # les quatre extraits retrouvés mot pour mot dans le résumé (Europe PMC), par script, le 08/12/2026
+    citation: "26 reports (covering 25 unique studies) met eligibility criteria. […] While results indicate a non-negligible potential for annoyance, concentration impairment, and self-reported sleep disturbance, the overall certainty is low. […] Preliminary data provide tentative indications that ASHP noise may exhibit higher annoyance potential than road traffic noise at equivalent sound pressure levels. […] the evidence base for long-term health impacts of heat pump noise remains limited and of low certainty"
+    references: [pompes-a-chaleur-revue-2026]
+
 # Thèmes retirés du socle, dont les étiquettes restent valables dans Notion : les
 # documents correspondants sont conservés et tagués, mais pas affichés.
 # Grossesse et naissance retirées le 02/10/2026 : seule source, une revue
@@ -695,6 +733,12 @@ references:
     annee: 2025
     role: reference
     lien: https://doi.org/10.1007/s40572-025-00504-8
+  pompes-a-chaleur-revue-2026:
+    titre: "Heat Pump Noise: Scoping Overview of Emission Characteristics and Systematic Review of Human Effects"
+    organisme: Noise & Health (revue)
+    annee: 2026
+    role: reference
+    lien: https://doi.org/10.4103/nah.nah_106_26
   etude-ce2-2014:
     titre: Exposition au bruit et performance scolaire des élèves de CE2
     annee: 2014

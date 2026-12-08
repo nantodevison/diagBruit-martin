@@ -8,7 +8,7 @@ diagBruit est mené de façon agile : le périmètre s'élargira au fil du proje
 candidat : la musique amplifiée, côté riverains). Élargir le périmètre, c'est quatre
 gestes — voir docs/etape-5-conception-technique.md, Décision 3 ter, et le CLAUDE.md :
 1. ajouter la source ici, avec sa population cible ;
-2. ajouter ses mots-clés à EXPRESSIONS_BRUIT (recherche_apis.py) ;
+2. ajouter ses mots-clés de recherche à SOURCES_ET_BRUIT (recherche_apis.py) ;
 3. ajouter son option à OPTIONS_SOURCE_BRUIT (creer_base_notion.py), puis au schéma Notion
    (python -m etape1_base_notion.creer_base_notion --completer-source-bruit) ;
 4. relire la consigne hors_perimetre de PROMPT_SYSTEME.

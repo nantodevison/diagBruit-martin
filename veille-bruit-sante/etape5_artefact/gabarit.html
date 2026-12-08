@@ -234,6 +234,18 @@
     {% if piste.nouveautes.total %}<p class="nouveautes">{{ piste.nouveautes.total }} document(s) nouveau(x) depuis le {{ date_revision }}.</p>{% endif %}
   </article>
   {% endfor %}
+  {% if sources_emergentes %}
+  <p>Sources de bruit plus récentes, que les lignes directrices de l'OMS (2018) ne couvrent pas et sur lesquelles les études sont encore peu nombreuses.</p>
+  {% for source in sources_emergentes %}
+  <article class="effet">
+    <h3>{{ source.nom }}</h3>
+    <p>{{ source.etat }}</p>
+    <p class="liens">Source :
+      {% for ref in source.references %}<a href="{{ ref.lien }}">{{ ref.titre }}</a>{% if not loop.last %} ; {% endif %}{% endfor %}
+    </p>
+  </article>
+  {% endfor %}
+  {% endif %}
 </section>
 
 <section id="glossaire">

@@ -299,7 +299,7 @@ pertinence a null si contenu_insuffisant est true.
 
 Le socle ci-dessous resume ce qui est etabli sur les effets du bruit sur la sante, effet \
 par effet. Il dit aussi ce que l'on sait source par source (lignes "Preuves", valeurs \
-guides de l'OMS, liste des sources dont il parle). verdict (une seule valeur) dit ce que \
+guides de l'OMS, sources emergentes, liste des sources dont il parle). verdict (une seule valeur) dit ce que \
 le document apporte par rapport a lui, pour l'effet ou les effets qu'il etudie.
 
 Applique les regles suivantes DANS L'ORDRE et retiens la premiere qui convient :
@@ -308,7 +308,7 @@ propre sur un effet (sens_conclusion = Pas de conclusion propre).
 2. Sujet absent du socle : le socle ne dit rien du sujet. Soit l'effet etudie n'est ni un \
 effet etabli, ni une piste emergente, ni l'encadre (theme hors socle, effet non liste). \
 Soit la source de bruit etudiee ne figure pas dans la liste des sources dont le socle \
-parle (pompes a chaleur, drones, bruit hospitalier...) — et cela meme si pertinence vaut \
+parle (drones, bruit hospitalier, bruit industriel...) — et cela meme si pertinence vaut \
 Coeur diagBruit, car une source peut etre dans le perimetre sans etre encore dans le \
 socle. Un bruit environnemental, urbain ou residentiel sans source precisee se compare \
 au bruit des transports : il n'est pas absent du socle.
@@ -386,8 +386,7 @@ routier enregistre, dont on mesure la tension ; des etudiants vivant en zone res
 bruyante ou calme, compares pour leur sommeil ; une cohorte qui estime separement l'effet \
 de la pollution de l'air, du bruit routier et des espaces verts sur le cortisol ; la gene \
 des riverains d'un parc eolien ; la gene due aux motos le long d'une route touristique ; \
-une revue des effets du bruit des pompes a chaleur sur le sommeil des voisins (verdict : \
-Sujet absent du socle, qui ne traite pas cette source).
+une revue des effets du bruit des pompes a chaleur sur le sommeil des voisins.
 - Bruit parmi d'autres expositions : une revue de l'exposome qui cite le bruit parmi une \
 dizaine de facteurs, sans resultat propre au bruit ; une revue des facteurs \
 environnementaux et psychosociaux de l'hypertension.
