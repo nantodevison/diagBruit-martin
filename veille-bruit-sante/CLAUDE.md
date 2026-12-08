@@ -41,8 +41,10 @@ couvre pas, est candidat à sa prochaine révision (colonne `verdict`).
 diagBruit est mené de façon agile : de nouveaux sujets s'ajoutent au fil du
 projet, et la veille doit les suivre **sans refonte**. Aujourd'hui, le
 périmètre couvre l'impact sanitaire du **bruit des transports** (routier,
-ferroviaire, aérien) sur les populations. Candidat envisagé : la **musique
-amplifiée, côté riverains** (pas le public des lieux).
+motos comprises, ferroviaire, aérien), de l'**éolien** et des **pompes à
+chaleur** sur les riverains (ces deux derniers ajoutés le 08/12/2026).
+Candidat envisagé : la **musique amplifiée, côté riverains** (pas le public
+des lieux).
 
 Élargir le périmètre, c'est quatre gestes (détail et conséquences :
 `docs/etape-5-conception-technique.md`, Décision 3 ter) :
@@ -51,7 +53,7 @@ amplifiée, côté riverains** (pas le public des lieux).
 2. `EXPRESSIONS_BRUIT` (`recherche_apis.py`) : ajouter ses mots-clés de
    recherche ;
 3. `OPTIONS_SOURCE_BRUIT` (`creer_base_notion.py`), puis le schéma Notion par
-   migration ;
+   la migration `creer_base_notion --completer-source-bruit` ;
 4. relire la consigne `hors_perimetre` de `PROMPT_SYSTEME`, pour qu'elle
    n'écarte pas la nouvelle exposition.
 
@@ -118,7 +120,8 @@ python -m venv .venv          # environnement dédié : ne pas installer en glob
 .venv\Scripts\activate        # (Windows) — source .venv/bin/activate ailleurs
 pip install -r requirements.txt
 cp .env.example .env          # ANTHROPIC_API_KEY, NOTION_API_KEY, NOTION_DATABASE_ID
-                              # (+ OPENALEX_API_KEY, facultative)
+                              # (+ OPENALEX_API_KEY, gratuite : sans elle, OpenAlex
+                              #  refuse de lire plus de 200 résultats)
 
 python main.py                               # run complet (étapes 2 + 3)
 python verifier_urls_existantes.py           # revérifie les URLs en base

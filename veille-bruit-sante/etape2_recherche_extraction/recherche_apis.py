@@ -1,8 +1,10 @@
 """Phase 1a (etape 2) — recherche sur les API scientifiques structurées.
 
-Voir etape-2-conception-technique.md, Décisions 2 et 9. Aucune clé n'est obligatoire :
-Europe PMC n'en demande pas, et la clé gratuite d'OpenAlex (`OPENALEX_API_KEY`, facultative)
-relève seulement la limite de requêtes. Un `User-Agent` identifiant le projet est envoyé.
+Voir etape-2-conception-technique.md, Décisions 2 et 9. Europe PMC ne demande pas de clé.
+OpenAlex demande sa clé gratuite (`OPENALEX_API_KEY`) pour lire au-delà de la première page
+de résultats (constaté le 08/12/2026) : sans elle, une recherche de plus de 200 résultats
+est refusée (erreur 401) et le run s'annule (Décision 13). Un `User-Agent` identifiant le
+projet est envoyé.
 
 Principes (Décision 9) :
 - requêtes ciblées sur le bruit environnemental ET la santé (et non plus « noise health ») ;
@@ -44,6 +46,9 @@ EXPRESSIONS_BRUIT = [
     "residential noise", "neighbourhood noise", "neighborhood noise", "night noise",
     "urban noise", "noise exposure", "noise annoyance", "noise burden",
     "wind turbine noise", "noise pollution",
+    # Ajoutées le 08/12/2026 avec l'élargissement du périmètre (perimetre.py) : éolien,
+    # pompes à chaleur, motos. « wind turbine noise » y était déjà.
+    "wind turbine sound", "wind farm noise", "heat pump noise", "motorcycle noise",
 ]
 # Termes de santé : au moins un doit figurer dans le titre ou le résumé.
 TERMES_SANTE = [
@@ -155,6 +160,13 @@ def _entre_dans_la_fenetre(travail: dict, date_depuis: date, date_jusqu_a: date)
     return date_depuis <= entree <= date_jusqu_a
 
 
+def _sans_cle(erreur: Exception) -> str:
+    """Texte d'une erreur, clé d'API masquée. La clé OpenAlex voyage dans l'adresse de la
+    requête (`api_key=…`), et une erreur HTTP recopie cette adresse en entier : sans ce
+    masque, la clé s'afficherait dans le journal, public sur GitHub Actions (08/12/2026)."""
+    return re.sub(r"api_key=[^&\s]+", "api_key=***", str(erreur))
+
+
 def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> tuple[list[dict], bool]:
     """Retourne (sources, lecture interrompue par une erreur ?).
 
@@ -180,6 +192,10 @@ def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> tuple[list[di
     cle = os.environ.get("OPENALEX_API_KEY")
     if cle:
         params["api_key"] = cle
+    else:
+        # Sans clé, OpenAlex refuse la deuxième page (erreur 401) : autant le dire avant.
+        print("[etape2][recherche_apis] OpenAlex : pas de cle OPENALEX_API_KEY, seule la "
+              f"premiere page ({RESULTATS_PAR_PAGE} resultats) pourra etre lue")
 
     # 1. Lecture (gratuite) de toute la fenêtre de publication.
     travaux_lus: list[dict] = []
@@ -188,7 +204,7 @@ def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> tuple[list[di
         try:
             page = _lire_page("https://api.openalex.org/works", params)
         except Exception as erreur:
-            print(f"[etape2][recherche_apis] OpenAlex : erreur de lecture : {erreur}")
+            print(f"[etape2][recherche_apis] OpenAlex : erreur de lecture : {_sans_cle(erreur)}")
             interrompu = True
             break
         total_fenetre = page.get("meta", {}).get("count", 0)

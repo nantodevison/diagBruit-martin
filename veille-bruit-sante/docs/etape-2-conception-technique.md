@@ -239,6 +239,12 @@ que le titre des études venues de cette API.
   par l'API (60 s au plus) puis nouvelle tentative.
 - **Clé OpenAlex facultative** (`OPENALEX_API_KEY`, gratuite) : relève la limite de la
   recherche anonyme (erreurs 429 constatées le 18/11 et le 03/12).
+  *Mise à jour du 08/12/2026 : la clé est devenue nécessaire en pratique. Sans elle,
+  OpenAlex refuse de lire au-delà de la première page (erreur 401, « API key required for
+  cursor paging ») : une recherche de plus de 200 résultats annule alors le run
+  (Décision 13). Le code prévient quand la clé manque. La clé voyageant dans l'adresse de
+  la requête, elle est masquée dans les messages d'erreur (`_sans_cle`), car une erreur
+  HTTP recopie l'adresse entière dans le journal, public sur GitHub Actions.*
 - **Bruit au travail écarté avant l'extraction**, par règle Python sur le **titre**
   (`occupational`, `workplace`, `worker(s)`, `hearing protection`, `ear protection`),
   chaque étude écartée journalisée avec son titre et le mot repéré.

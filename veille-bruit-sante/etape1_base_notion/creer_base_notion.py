@@ -9,6 +9,8 @@ import os
 from dotenv import load_dotenv
 from notion_client import Client
 
+from notion_utils import resoudre_data_source_id
+
 # Options fermées, réutilisées telles quelles par etape2_recherche_extraction/extraction.py
 # (Literal du modèle Pydantic) pour garantir que le modèle ne produit jamais une valeur hors
 # de cette liste — voir etape-2-conception-technique.md, corrigé après le premier essai réel
@@ -24,7 +26,12 @@ OPTIONS_DOMAINE_SANTE = (
     "Cardiovasculaire", "Sommeil", "Gene", "Enfant", "Metabolique", "Sante mentale",
     "Auditif", "Cancer", "Demence", "Grossesse", "General",
 )
-OPTIONS_SOURCE_BRUIT = ("Routier", "Aerien", "Ferroviaire", "Industriel")
+# Eolien et Pompes a chaleur : ajoutées le 08/12/2026 avec l'élargissement du périmètre
+# (etape2_recherche_extraction/perimetre.py). Sur une base existante, lancer
+# --completer-source-bruit pour créer les options manquantes.
+OPTIONS_SOURCE_BRUIT = (
+    "Routier", "Aerien", "Ferroviaire", "Industriel", "Eolien", "Pompes a chaleur",
+)
 
 # Trace le process qui a produit doi_url, pour reperer en un coup d'oeil les URL les moins
 # fiables (celles qu'un LLM a proposees ou trouvees en recherche web, jamais verifiees a la
@@ -175,6 +182,32 @@ def ajouter_proprietes_artefact(notion: Client, data_source_id: str) -> None:
     notion.data_sources.update(data_source_id=data_source_id, properties=PROPRIETES_ARTEFACT)
 
 
+def completer_options_source_bruit(notion: Client, data_source_id: str) -> list:
+    """Migration pour une base 'Etudes' deja existante : cree dans la colonne source_bruit
+    les options de OPTIONS_SOURCE_BRUIT qui n'y sont pas encore (elargissement du perimetre,
+    voir perimetre.py). Retourne les noms ajoutes ; rejouable sans risque (liste vide si
+    tout y est deja).
+
+    Deux precautions, tirees des pieges de l'API Notion (etape-5-conception-technique.md,
+    Decision 2) :
+    - on renvoie les options existantes telles quelles, AVEC les nouvelles : une liste
+      d'options envoyee a Notion remplace la precedente, on ne veut donc rien retirer ;
+    - Notion reconnait un nom d'option sans tenir compte de la casse : la comparaison se
+      fait en minuscules, pour ne pas tenter de recreer « eolien » a cote de « Eolien »."""
+    schema = notion.data_sources.retrieve(data_source_id=data_source_id)["properties"]
+    existantes = schema["source_bruit"]["multi_select"]["options"]
+    noms_existants = {option["name"].lower() for option in existantes}
+    a_ajouter = [nom for nom in OPTIONS_SOURCE_BRUIT if nom.lower() not in noms_existants]
+    if a_ajouter:
+        notion.data_sources.update(
+            data_source_id=data_source_id,
+            properties={"source_bruit": {"multi_select": {
+                "options": [*existantes, *({"name": nom} for nom in a_ajouter)],
+            }}},
+        )
+    return a_ajouter
+
+
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(
@@ -196,9 +229,21 @@ def main() -> None:
         metavar="DATA_SOURCE_ID",
         help="Ajoute les colonnes verdict, pertinence et piste_actualite (lot 2 de l'artefact)",
     )
+    parser.add_argument(
+        "--completer-source-bruit",
+        action="store_true",
+        help="Cree les options manquantes de la colonne source_bruit (base lue dans NOTION_DATABASE_ID)",
+    )
     args = parser.parse_args()
 
     notion = Client(auth=os.environ["NOTION_API_KEY"])
+
+    if args.completer_source_bruit:
+        # L'identifiant vient du .env et n'est jamais affiché (dépôt et journaux publics).
+        data_source_id = resoudre_data_source_id(notion, os.environ["NOTION_DATABASE_ID"])
+        ajoutees = completer_options_source_bruit(notion, data_source_id)
+        print("Options ajoutees a source_bruit : " + (", ".join(ajoutees) or "aucune (deja a jour)") + ".")
+        return
 
     if args.ajouter_artefact:
         ajouter_proprietes_artefact(notion, args.ajouter_artefact)

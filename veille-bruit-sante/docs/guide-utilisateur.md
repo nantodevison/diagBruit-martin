@@ -101,7 +101,7 @@ Le script n'écrit **jamais** dans les colonnes que tu remplis toi-même (`favor
 | `titre` | Titre de la publication. |
 | `resume` | Résumé en 2-3 phrases, en français simple. |
 | `resultat_cle` | Le résultat principal, avec son chiffre quand la source en donne un. |
-| `pertinence` | Le document est-il au cœur du sujet de diagBruit ? **Coeur diagBruit** : bruit des transports (ou bruit environnemental sans source précisée) et son effet sur la santé, y compris les expériences en laboratoire et les études de mécanisme, même chez l'animal. **Bruit parmi d'autres expositions** : le bruit est cité parmi d'autres facteurs (pollution, espaces verts…) sans résultat qui lui soit propre. **Source hors perimetre** : éoliennes, drones, infrasons, audition, paysages sonores, hôpital… Proposée par le modèle : elle t'informe, elle ne décide pas. Testée le 05/12/2026 sur le run de contrôle : `Coeur diagBruit` contenait 28 de tes 30 favoris. |
+| `pertinence` | Le document est-il au cœur du sujet de diagBruit ? **Coeur diagBruit** : bruit des transports (motos comprises), des éoliennes et des pompes à chaleur, ou bruit environnemental sans source précisée, et son effet sur la santé, y compris les expériences en laboratoire et les études de mécanisme, même chez l'animal. **Bruit parmi d'autres expositions** : le bruit est cité parmi d'autres facteurs (pollution, espaces verts…) sans résultat qui lui soit propre. **Source hors perimetre** : drones, lieux de loisirs et écouteurs, audition, paysages sonores, hôpital… Proposée par le modèle : elle t'informe, elle ne décide pas. Testée le 05/12/2026 sur le run de contrôle : `Coeur diagBruit` contenait 28 de tes 30 favoris ; puis le 08/12/2026, après l'ajout des éoliennes et des pompes à chaleur au périmètre : 6 favoris sur 6. |
 | `verdict` | Ce que le document apporte par rapport au socle « état des connaissances » : **Confirme**, **Nuance** (précise, renforce ou limite), **Contredit**, **Sujet absent du socle**. Proposé par le modèle, à corriger si besoin pendant le tri. Il sert à la page de synthèse et signale les favoris qui pourraient faire réviser le socle. Vide si le contenu est insuffisant ou si le document ne conclut pas lui-même. |
 | `priorite` | **Haute** : conclusion claire, source fiable, explications (population, méthode, chiffres) — la plupart des favoris sont là. **A examiner** : tout autre document de source reconnue, quel que soit son type (communiqué, revue narrative…). **Faible** : le reste, souvent faute de contenu lisible. Calculée automatiquement : elle t'informe, elle ne décide pas. |
 | `nouveaute` | Voir l'encadré ci-dessous. |
@@ -111,8 +111,10 @@ Le script n'écrit **jamais** dans les colonnes que tu remplis toi-même (`favor
 | `doi_url` | Lien vers la source. |
 
 > **`nouveaute` : que veut dire cette case ?**
-> Elle est cochée quand le document a été **publié pendant la période cherchée par le
-> run**, c'est-à-dire récemment. Elle est décochée pour un document plus ancien que le run
+> Elle est cochée quand le document a été **publié récemment** : son année de publication
+> est celle de la date de départ du run, à 120 jours près. Le run cherche les documents
+> *entrés* dans les bases scientifiques depuis son dernier passage, et une étude y entre
+> parfois plusieurs mois après sa parution. Elle est décochée pour un document plus ancien que le run
 > a retrouvé (souvent un texte de référence : lignes directrices OMS, avis ANSES…) ou dont
 > l'année est inconnue.
 > - Elle ne dit **pas** que le document apporte un angle nouveau à la thématique : aucune
@@ -141,7 +143,7 @@ Le script n'écrit **jamais** dans les colonnes que tu remplis toi-même (`favor
 | `elements_probants` | Ce qui étaye la conclusion : population, méthode, chiffres. Vide = rien de probant dans le contenu lu. |
 | `reprise_de` | Pour un communiqué ou un commentaire : la publication d'origine qu'il relaie. Utile pour retrouver l'étude source. |
 | `domaine_sante` | Effet de santé, aligné sur le socle « état des connaissances » (nettoyé le 17/11/2026) : Cardiovasculaire, Sommeil, Gene, Enfant, Metabolique, Sante mentale, Auditif, Cancer, Demence, Grossesse, et General pour un document d'ensemble sans effet précis. `Enfant` regroupe les apprentissages de l'enfant et toute étude menée chez l'enfant (cumulable avec l'effet concerné). Sert à rattacher chaque document à un effet de la page de synthèse : à corriger pendant le tri si besoin. |
-| `source_bruit` | Source du bruit (routier, aérien, ferroviaire, industriel). Pratique pour filtrer. |
+| `source_bruit` | Source du bruit (routier, aérien, ferroviaire, industriel, éolien, pompes à chaleur). Pratique pour filtrer. Les fiches les plus anciennes (premier run, août 2026) portent encore d'anciennes étiquettes libres (« éoliennes », « trafic routier »…). |
 | `url_source` | D'où vient le lien : API scientifique (fiable), recherche web, ou proposé par le modèle (à vérifier). Vide sur les fiches d'août 2026. |
 | `url_not_real` | Le lien semble mort ou renvoie vers la page d'accueil du site. |
 | `auteurs` | Premier auteur (et « et al. »). |

@@ -192,10 +192,12 @@ emotionnels ou du comportement.
 ne s'applique.
 
 source_bruit :
-- Routier : trafic automobile, poids lourds, deux-roues.
+- Routier : trafic automobile, poids lourds, deux-roues motorises (motos comprises).
 - Aerien : avions, aeroports, helicopteres.
 - Ferroviaire : trains, trams, metros aeriens.
 - Industriel : usines, chantiers, activites industrielles ou artisanales.
+- Eolien : eoliennes, parcs eoliens.
+- Pompes a chaleur : pompes a chaleur, unites exterieures de climatisation.
 
 ## Annee
 
@@ -278,8 +280,12 @@ part. Des qu'un resultat est donne pour le bruit lui-meme (estimation separee, a
 sur les autres expositions, effet independant ou interaction chiffree), c'est Coeur \
 diagBruit.
 - Source hors perimetre : le document porte principalement sur une source ou un sujet qui \
-n'est pas dans la liste : eoliennes, drones, infrasons et basses frequences, bruit de \
-loisirs ou d'ecouteurs, bruit hospitalier, bruit de voisinage, industrie seule. Sont \
+n'est pas dans la liste : drones, infrasons et basses frequences d'une source hors liste, \
+bruit des lieux de loisirs (concerts, bars, stades) ou des ecouteurs, bruit hospitalier, \
+bruit de voisinage (voix, pas, musique, animaux), industrie seule. Attention a deux \
+faux amis : le trafic de loisir (motos sur une route touristique, par exemple) est du \
+bruit routier, donc Coeur diagBruit ; et les pompes a chaleur, bien que ce soit un bruit \
+de voisinage, sont dans la liste, donc Coeur diagBruit. Sont \
 aussi Source hors perimetre, meme en ville et meme si le bruit des transports est cite : \
 les etudes dont l'effet etudie est l'audition (perte auditive, acouphenes) ou la voix, et \
 les etudes sur les paysages sonores, la perception ou la diversite des sons, ou les \
@@ -303,7 +309,11 @@ se renforce.
 - Contredit : il conclut a l'oppose du socle (absence d'effet la ou le socle parle d'effet \
 demontre ou probable, ou l'inverse).
 - Sujet absent du socle : l'effet ou la source etudies ne sont pas couverts par le socle \
-(theme hors socle, source hors perimetre, effet non liste).
+(theme hors socle, source hors perimetre, effet non liste). Une source de la liste \
+ci-dessus peut ne pas etre traitee par le socle (les pompes a chaleur, par exemple) : \
+c'est alors Sujet absent du socle, meme si pertinence vaut Coeur diagBruit. A l'inverse, \
+si le resume du socle ci-dessous parle de cette source pour l'effet etudie, compare le \
+document a ce qu'il en dit.
 Juge sur la conclusion du document, pas sur son titre. Laisse verdict a null si \
 contenu_insuffisant est true, ou si le document ne produit pas de conclusion propre sur un \
 effet (sens_conclusion = Pas de conclusion propre).
@@ -368,11 +378,14 @@ Autres reperes pour pertinence :
 mecanisme d'inflammation vasculaire ; 40 volontaires exposes en laboratoire a du bruit \
 routier enregistre, dont on mesure la tension ; des etudiants vivant en zone residentielle \
 bruyante ou calme, compares pour leur sommeil ; une cohorte qui estime separement l'effet \
-de la pollution de l'air, du bruit routier et des espaces verts sur le cortisol.
+de la pollution de l'air, du bruit routier et des espaces verts sur le cortisol ; la gene \
+des riverains d'un parc eolien ; la gene due aux motos le long d'une route touristique ; \
+une revue des effets du bruit des pompes a chaleur sur le sommeil des voisins (verdict : \
+Sujet absent du socle, qui ne traite pas cette source).
 - Bruit parmi d'autres expositions : une revue de l'exposome qui cite le bruit parmi une \
 dizaine de facteurs, sans resultat propre au bruit ; une revue des facteurs \
 environnementaux et psychosociaux de l'hypertension.
-- Source hors perimetre : la gene due aux eoliennes ou aux drones chez les riverains \
+- Source hors perimetre : la gene due aux drones chez les riverains \
 (verdict : Sujet absent du socle) ; les acouphenes lies a l'ecoute de musique au casque ; \
 les acouphenes ou la perte auditive dans une cohorte urbaine ; une revue sur les effets \
 des paysages sonores sur le bien-etre."""

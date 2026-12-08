@@ -106,7 +106,7 @@ Les colonnes existantes mesurent la **qualité** de l'étude. Les fiches écart�
 |---|---|
 | `Coeur diagBruit` | source **dans le périmètre** (Décision 3 ter) ou bruit environnemental sans source précisée, et son effet sur la santé ; y compris les expériences chez l'humain et les **études de mécanisme**, même chez l'animal ou sous forme de revue |
 | `Bruit parmi d'autres expositions` | le bruit n'est qu'un facteur parmi d'autres (exposome, pollution de l'air, espaces verts…), **sans résultat propre au bruit** |
-| `Source hors perimetre` | source non couverte aujourd'hui (éolien, drones, infrasons, loisirs et écouteurs, hôpital, voisinage, industrie seule) |
+| `Source hors perimetre` | source non couverte aujourd'hui (drones, infrasons d'une source hors liste, lieux de loisirs et écouteurs, hôpital, voisinage, industrie seule). *L'éolien en faisait partie jusqu'au 08/12/2026 (Décision 3 ter).* |
 
 *Version initiale à quatre valeurs, avec `Mecanisme ou etude animale` ; ramenée à trois le 05/12/2026 après le premier test (voir « Validation du lot 2 ») : les études de mécanisme font partie du cœur, car elles expliquent comment le bruit agit sur la santé.*
 
@@ -124,11 +124,11 @@ Les colonnes existantes mesurent la **qualité** de l'étude. Les fiches écart�
 
 diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil du projet, et l'outil de veille doit les suivre **sans refonte**. Le premier candidat est le **bruit de la musique amplifiée** (bars, salles, festivals), **vu du côté des riverains** (gêne, sommeil), et non du public des lieux.
 
-- La liste des **sources du périmètre** est une **constante unique** (`SOURCES_PERIMETRE`), injectée dans `PROMPT_SYSTEME` pour définir `Coeur diagBruit`. Aujourd'hui, elle couvre le bruit routier, ferroviaire et aérien.
+- La liste des **sources du périmètre** est une **constante unique** (`SOURCES_PERIMETRE`), injectée dans `PROMPT_SYSTEME` pour définir `Coeur diagBruit`. Elle couvrait le bruit routier, ferroviaire et aérien ; l'éolien et les pompes à chaleur s'y ajoutent le 08/12/2026 (voir « Premier élargissement » ci-dessous).
 - **Élargir le périmètre** se fait en quatre gestes, sans toucher à la conception (liste reprise dans le `CLAUDE.md` de la veille) :
   1. ajouter la source à `SOURCES_PERIMETRE`, avec sa population cible (riverains, public…) ;
   2. ajouter ses expressions à `EXPRESSIONS_BRUIT` (`recherche_apis.py`), sinon ses études n'arrivent que par hasard ;
-  3. ajouter l'option correspondante à `OPTIONS_SOURCE_BRUIT`, puis au schéma Notion par migration (attention aux pièges des options Notion, Décision 2) ;
+  3. ajouter l'option correspondante à `OPTIONS_SOURCE_BRUIT`, puis au schéma Notion par la migration `python -m etape1_base_notion.creer_base_notion --completer-source-bruit` (elle tient compte des pièges des options Notion, Décision 2) ;
   4. vérifier que la consigne `hors_perimetre` de `PROMPT_SYSTEME` n'écarte pas la nouvelle exposition (aujourd'hui : « exposition environnementale et résidentielle »).
 - **Conséquences d'un élargissement**, à accepter :
   - le prompt change, le cache est invalidé une fois ;
@@ -138,6 +138,26 @@ diagBruit est mené de façon **agile** : de nouveaux sujets s'ajoutent au fil d
 - La musique amplifiée **n'est pas ajoutée dans le lot 2**. Elle le sera dans une tâche à part, une fois décidée par l'équipe.
 
 **Pourquoi :** un périmètre écrit en dur dans les prompts et les listes obligerait à repenser la veille à chaque nouveau sujet. Le regrouper en une constante et une procédure courte rend l'évolution peu coûteuse et vérifiable, et le lot 2 n'est pas bloqué en attendant que l'équipe tranche.
+
+### Premier élargissement — éolien, pompes à chaleur, motos (08/12/2026)
+
+**Constat.** À la relecture des 19 fiches créées le 08/12/2026, Martin a corrigé `pertinence` sur trois sujets que l'équipe veut traiter : éoliennes, pompes à chaleur, motos. Le modèle n'avait pas mal jugé, il appliquait la consigne : l'éolien y était cité comme « hors périmètre », les pompes à chaleur n'étaient pas dans la liste, et une étude sur des motos le long de routes touristiques avait été rangée dans le « bruit de loisirs ».
+
+**Décision.** Ces sujets entrent dans `Coeur diagBruit`, sans valeur de `pertinence` à part pour un « périmètre à venir » (plus simple, et ce sont déjà des favoris).
+
+**Les quatre gestes, appliqués :**
+1. `SOURCES_PERIMETRE` : ajout de `Eolien` et de `Pompes a chaleur` (riverains) ; les motos sont nommées dans `Routier`, y compris sur les routes fréquentées pour le loisir.
+2. `EXPRESSIONS_BRUIT` : ajout de `wind turbine sound`, `wind farm noise`, `heat pump noise`, `motorcycle noise`. Effet mesuré sur la recherche depuis le 26/08/2026 : un seul résultat de plus sur OpenAlex, aucun sur Europe PMC. Les expressions générales attrapaient déjà ces études.
+3. `OPTIONS_SOURCE_BRUIT` et schéma Notion : les deux options sont créées par la nouvelle migration `--completer-source-bruit`, qui renvoie les options existantes avec les nouvelles (une liste envoyée à Notion remplace la précédente) et compare les noms sans tenir compte de la casse.
+4. Consigne `hors_perimetre` : rien à changer (« exposition environnementale et résidentielle » couvre ces sources). La consigne de `pertinence` est réécrite : l'éolien sort de la liste « hors périmètre », et deux faux amis sont nommés (le trafic de loisir est du bruit routier ; les pompes à chaleur sont dans la liste bien que ce soit un bruit de voisinage).
+
+**Essai (0,45 $, rien d'écrit dans Notion).** Extraction rejouée sur 18 des 19 fiches avec `tester_qualification --depuis 2026-12-08` : `Coeur diagBruit` retrouve les 6 favoris sur 6, et aucune fiche hors périmètre n'est un favori. Les trois sujets reçoivent la bonne source (`Eolien`, `Pompes a chaleur`, `Routier`).
+
+**Limites connues :**
+- **`verdict` ne suit pas.** L'étude sur les éoliennes et celle sur les pompes à chaleur ressortent en `Sujet absent du socle`. Pour les pompes à chaleur, c'est exact : le socle n'en dit rien. Pour l'éolien, le socle complet en parle (gêne, valeur guide de l'OMS), mais le résumé injecté dans le prompt (`resume_socle.py`) ne reprend pas ces passages. Pour que `verdict` devienne utile sur ces sources, il faut réviser le socle ou son résumé.
+- **`verdict` paraît instable** : pour deux favoris, le verdict de l'essai diffère de celui de la fiche Notion (`Nuance` ↔ `Sujet absent du socle`). Cause non établie : variation du modèle, contenu source différent (résumé OpenAlex à l'essai), ou correction manuelle.
+- **Aucune fiche ancienne à reclasser** : `pertinence` est vide sur les 161 fiches antérieures au 08/12/2026 (elle n'a jamais été remplie rétroactivement).
+- **La colonne `source_bruit` de Notion garde 39 anciennes étiquettes libres** (« éoliennes », « bruit éolien », « trafic routier »…), qui datent d'avant la liste fermée. Un nettoyage sur le modèle de la Décision 2 les ramènerait aux six options.
 
 ## Décision 4 — Colonne `piste_actualite`, case manuelle
 
