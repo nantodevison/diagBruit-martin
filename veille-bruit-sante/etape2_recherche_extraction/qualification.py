@@ -16,11 +16,12 @@ Aucun appel LLM ici : le LLM remplit les champs descriptifs à l'extraction (typ
 sens_conclusion, elements_probants), les règles ci-dessous restent lisibles et ajustables.
 Mesures sur les 78 fiches relues du 24/09/2026 : voir analyse_relecture/analyse-2026-09-24.md.
 """
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 from typing import Optional
 from urllib.parse import urlparse
 
+from .recherche_apis import RECUL_PUBLICATION_JOURS
 from .recherche_web import charger_domaines_autorises
 
 # Libellés identiques aux options de la colonne Notion (etape1_base_notion/creer_base_notion.py).
@@ -89,9 +90,14 @@ def calculer_priorite(etude: dict) -> str:
 
 def est_nouveaute(etude: dict, date_depuis: date) -> bool:
     """Comparaison à l'année près : on ne connaît en général que l'année de publication.
-    Sans année, on ne peut pas affirmer que c'est une nouveauté."""
+    Sans année, on ne peut pas affirmer que c'est une nouveauté.
+
+    L'année de référence est celle du début de la fenêtre de publication, soit
+    `RECUL_PUBLICATION_JOURS` avant `date_depuis` (Décision 12) : une étude publiée en
+    décembre et indexée en janvier reste une nouveauté."""
     annee = etude.get("annee")
-    return annee is not None and annee >= date_depuis.year
+    annee_plancher = (date_depuis - timedelta(days=RECUL_PUBLICATION_JOURS)).year
+    return annee is not None and annee >= annee_plancher
 
 
 def qualifier(etudes: list, date_depuis: date) -> list:

@@ -10,11 +10,16 @@ Principes (Décision 9) :
   est atteint : rien n'est laissé de côté sans trace ;
 - les études sur le bruit au travail sont écartées AVANT l'extraction (payante), chacune
   journalisée avec son titre.
+
+Fenêtre de recherche (Décision 12) : on demande ce qui est ENTRÉ DANS L'API depuis le
+dernier run, et non ce qui a été publié depuis. Une étude n'est indexée que des jours ou
+des semaines après sa publication : filtrée sur sa date de publication, elle était invisible
+au run qui couvrait cette date, puis exclue par tous les suivants.
 """
 import os
 import re
 import time
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 import requests
@@ -25,6 +30,12 @@ TIMEOUT_SECONDES = 90          # Europe PMC dépasse parfois 30 s sur une grosse
 RESULTATS_PAR_PAGE = 200       # maximum accepté par OpenAlex
 PLAFOND_PAR_API = 300          # garde-fou de coût : ~1 à 2 centimes d'extraction par étude
 ATTENTE_MAX_429_SECONDES = 60  # attente maximale demandée par une API saturée (code 429)
+# OpenAlex ne sait filtrer sur la date d'entrée que dans ses offres payantes. On relit donc
+# les publications des N derniers jours avant la date de départ, et on trie dans le code sur
+# la date d'entrée (`created_date`), fournie gratuitement. 120 jours : le délai maximal
+# mesuré entre publication et indexation était de 87 jours (08/12/2026, carte Grist #314).
+RECUL_PUBLICATION_JOURS = 120
+PLAFOND_LECTURE_OPENALEX = 2000  # garde-fou : lecture gratuite, mais pas sans fin
 
 # Expressions désignant le bruit environnemental (validées le 03/12/2026, carte Grist #263).
 EXPRESSIONS_BRUIT = [
@@ -57,7 +68,13 @@ REQUETE_BRUIT = _ou(EXPRESSIONS_BRUIT)
 REQUETE_SANTE = _ou(TERMES_SANTE)
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=2, min=2, max=20))
+# 5 tentatives, espacées de 2, 4, 8 puis 16 secondes : Europe PMC répond par moments
+# « 503 Service Temporarily Unavailable » plusieurs fois de suite (constaté le 08/12/2026,
+# où 3 tentatives en 6 secondes échouaient toutes).
+# reraise=True : après la dernière tentative, c'est l'erreur d'origine qui remonte (par
+# exemple « 503 Server Error »), et non un « RetryError » qui ne dit rien de la cause.
+@retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=2, min=2, max=30),
+       reraise=True)
 def _lire_page(url: str, params: dict) -> dict:
     """Lit une page de résultats. En cas de code 429 (trop de requêtes), attend la durée
     indiquée par l'API (en-tête Retry-After, plafonnée) avant que `tenacity` ne réessaie."""
@@ -121,17 +138,33 @@ def _vers_source_openalex(travail: dict) -> dict:
     }
 
 
+def _entre_dans_la_fenetre(travail: dict, date_depuis: date, date_jusqu_a: date) -> bool:
+    """Vrai si le travail est entré dans OpenAlex entre les deux dates (bornes comprises).
+    Sans date d'entrée lisible, on le garde : mieux vaut un doublon, écarté gratuitement
+    avant l'extraction, qu'une étude perdue sans trace."""
+    try:
+        entree = date.fromisoformat((travail.get("created_date") or "")[:10])
+    except ValueError:
+        return True
+    return date_depuis <= entree <= date_jusqu_a
+
+
 def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> list[dict]:
     """Bruit cherché dans le TITRE seulement : dans le résumé, OpenAlex remontait trop de
     hors-sujet (bruit statistique, informatique…). Europe PMC, plus précis sur ce thème,
-    garde la recherche dans le titre et le résumé — les deux se complètent (Décision 9)."""
+    garde la recherche dans le titre et le résumé — les deux se complètent (Décision 9).
+
+    Fenêtre (Décision 12) : on lit les publications des `RECUL_PUBLICATION_JOURS` derniers
+    jours avant `date_depuis`, sans borne haute (une étude peut être indexée avant sa date
+    de publication officielle), puis on ne garde que celles entrées dans OpenAlex entre
+    `date_depuis` et `date_jusqu_a`."""
+    debut_publication = date_depuis - timedelta(days=RECUL_PUBLICATION_JOURS)
     params = {
         "filter": (
             f"title.search:({REQUETE_BRUIT}),"
             f"title_and_abstract.search:({REQUETE_SANTE}),"
             "type:article|review,"  # écarte jeux de données, code, fiches de revues…
-            f"from_publication_date:{date_depuis.isoformat()},"
-            f"to_publication_date:{date_jusqu_a.isoformat()}"
+            f"from_publication_date:{debut_publication.isoformat()}"
         ),
         "per_page": RESULTATS_PAR_PAGE,
         "cursor": "*",  # pagination par curseur : chaque réponse donne le curseur suivant
@@ -140,24 +173,35 @@ def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> list[dict]:
     if cle:
         params["api_key"] = cle
 
-    resultats: list[dict] = []
-    total, interrompu = 0, False
-    while len(resultats) < PLAFOND_PAR_API:
+    # 1. Lecture (gratuite) de toute la fenêtre de publication.
+    travaux_lus: list[dict] = []
+    total_fenetre, interrompu = 0, False
+    while len(travaux_lus) < PLAFOND_LECTURE_OPENALEX:
         try:
             page = _lire_page("https://api.openalex.org/works", params)
         except Exception as erreur:
             print(f"[etape2][recherche_apis] OpenAlex : erreur de lecture : {erreur}")
             interrompu = True
             break
-        total = page.get("meta", {}).get("count", 0)
+        total_fenetre = page.get("meta", {}).get("count", 0)
         travaux = page.get("results", [])
-        resultats.extend(_vers_source_openalex(t) for t in travaux)
+        travaux_lus.extend(travaux)
         params["cursor"] = page.get("meta", {}).get("next_cursor")
         if not travaux or not params["cursor"]:
             break  # dernière page atteinte
 
-    resultats = resultats[:PLAFOND_PAR_API]
-    _journaliser_lecture("OpenAlex", total, len(resultats), interrompu)
+    # 2. Tri sur la date d'entrée dans OpenAlex.
+    nouveaux = [t for t in travaux_lus if _entre_dans_la_fenetre(t, date_depuis, date_jusqu_a)]
+    print(f"[etape2][recherche_apis] OpenAlex : {total_fenetre} publication(s) depuis le "
+          f"{debut_publication.isoformat()}, {len(travaux_lus)} lue(s), dont {len(nouveaux)} "
+          f"entree(s) dans OpenAlex depuis le {date_depuis.isoformat()}")
+    if len(travaux_lus) < total_fenetre and not interrompu:
+        print(f"[etape2][recherche_apis] OpenAlex : PLAFOND DE LECTURE ATTEINT "
+              f"({PLAFOND_LECTURE_OPENALEX}) : {total_fenetre - len(travaux_lus)} "
+              "publication(s) non examinee(s)")
+
+    resultats = [_vers_source_openalex(t) for t in nouveaux[:PLAFOND_PAR_API]]
+    _journaliser_lecture("OpenAlex", len(nouveaux), len(resultats), interrompu)
     return resultats
 
 
@@ -180,10 +224,13 @@ def _vers_source_europe_pmc(article: dict) -> dict:
 
 
 def _rechercher_europe_pmc(date_depuis: date, date_jusqu_a: date) -> list[dict]:
+    """Fenêtre (Décision 12) : `FIRST_IDATE` est la date de première indexation dans Europe
+    PMC (et non `FIRST_PDATE`, la date de publication). Aucune borne sur la date de
+    publication : un texte ancien nouvellement indexé ressort, distingué par `nouveaute`."""
     params = {
         "query": (
             f"TITLE_ABS:(({REQUETE_BRUIT}) AND ({REQUETE_SANTE})) AND "
-            f"FIRST_PDATE:[{date_depuis.isoformat()} TO {date_jusqu_a.isoformat()}]"
+            f"FIRST_IDATE:[{date_depuis.isoformat()} TO {date_jusqu_a.isoformat()}]"
         ),
         "format": "json",
         # « core » est indispensable : le format par défaut (« lite ») ne contient pas le
@@ -233,9 +280,10 @@ def _ecarter_bruit_travail(sources: list[dict]) -> list[dict]:
 
 
 def executer(date_depuis: date, date_jusqu_a: Optional[date] = None) -> list[dict]:
-    """Retourne la liste brute des études trouvées sur les deux API, sans les études sur le
-    bruit au travail. Un canal en échec n'empêche pas l'autre de produire des résultats —
-    voir etape-2-conception-technique.md, Décision 6."""
+    """Retourne la liste brute des études ENTRÉES dans les deux API entre `date_depuis` et
+    `date_jusqu_a` (aujourd'hui par défaut), sans les études sur le bruit au travail. Un
+    canal en échec n'empêche pas l'autre de produire des résultats — voir
+    etape-2-conception-technique.md, Décisions 6 et 12."""
     date_jusqu_a = date_jusqu_a or date.today()
     resultats: list[dict] = []
     resultats.extend(_rechercher_openalex(date_depuis, date_jusqu_a))

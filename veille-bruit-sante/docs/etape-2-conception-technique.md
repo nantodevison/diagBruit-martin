@@ -321,6 +321,78 @@ extraire. Ces 103 sont surtout les études jugées hors périmètre le 03/12, qu
 pas mémorisées (aucun état local entre deux runs) : en usage normal, la fenêtre de
 recherche avance à chaque run et ce cas se limite à la journée de jonction.
 
+## Décision 12 — Fenêtre de recherche sur la date d'indexation (08/12/2026)
+
+*Carte Grist #314 ; répond aussi à la carte #260.*
+
+**Constat.** Les runs des 07 et 08/12/2026 (recherche depuis le 03/12) ont renvoyé
+0 résultat sur les deux API. Ce n'était pas un défaut de requête : la recherche filtrait
+sur la **date de publication**, alors qu'une étude n'entre dans une API que des jours ou
+des semaines après. Mesure du 08/12 sur les études publiées du 26/08 au 01/11/2026
+(106 pour OpenAlex, 111 pour Europe PMC) :
+
+| Délai entre publication et entrée dans l'API | OpenAlex | Europe PMC |
+|---|---|---|
+| Médiane | 1 jour | 5 jours |
+| Plus de 15 jours | 30 % | 40 % |
+| Plus de 30 jours | 25 % | 26 % |
+| Maximum | 64 jours | 87 jours |
+
+Une étude publiée le 20/11 et indexée le 06/12 était donc invisible au run du 03/12, puis
+exclue par les runs suivants (publiée avant leur date de départ) : jamais retrouvée, sans
+aucun signal. À l'inverse, 4 à 5 % des études sont indexées *avant* leur date de
+publication officielle.
+
+**Décisions.** La fenêtre porte sur la date d'**entrée dans l'API**, de la date de départ
+(dernière `date_ajout` dans Notion, inchangée) à aujourd'hui.
+- **Europe PMC** : `FIRST_IDATE` (première indexation) remplace `FIRST_PDATE`. Aucune
+  borne sur la date de publication.
+- **OpenAlex** : le filtre natif (`from_created_date`) est réservé aux offres payantes
+  (erreur 403). On lit donc, gratuitement, les publications depuis `date_depuis` moins
+  `RECUL_PUBLICATION_JOURS` (120 jours, pour un délai maximal mesuré de 87), sans borne
+  haute, puis le code ne garde que celles dont `created_date` tombe dans la fenêtre. Une
+  étude sans `created_date` lisible est gardée. Garde-fou de lecture :
+  `PLAFOND_LECTURE_OPENALEX` (2 000), signalé dans le journal s'il est atteint.
+- Le plafond d'extraction (`PLAFOND_PAR_API`) s'applique aux études retenues après ce tri.
+- **`nouveaute`** : l'année de référence devient celle de `date_depuis` moins
+  `RECUL_PUBLICATION_JOURS`, pour qu'une étude publiée en décembre et indexée en janvier
+  reste une nouveauté.
+
+**Pourquoi.**
+- *Date d'indexation plutôt qu'un simple recul sur la date de publication* : relire à
+  chaque run les 120 derniers jours ferait ré-extraire (payer) les études déjà jugées hors
+  périmètre, qui ne sont pas mémorisées, et recréer les fiches supprimées à la main.
+- *Pas de fichier de mémoire* : la base Notion reste la seule mémoire du projet.
+- *Borne haute de publication retirée* : avec elle, une étude indexée avant sa date de
+  publication serait écartée au premier run, puis exclue du suivant par sa date d'entrée.
+
+**Limites connues.**
+- Une étude dont le résumé est ajouté par l'API après son indexation, et qui ne
+  correspond à la requête que par ce résumé, reste invisible.
+- Journée de jonction (inchangé) : la date de départ est comprise dans la fenêtre, donc
+  les études hors périmètre indexées ce jour-là sont extraites une seconde fois.
+- OpenAlex : une étude indexée plus de 120 jours après sa publication n'est pas vue
+  (Europe PMC, sans borne de publication, peut la rattraper).
+
+**Essai gratuit (08/12/2026, depuis le 03/12).** OpenAlex : 151 publications lues,
+0 entrée depuis le 03/12. Europe PMC : 4 études entrées depuis le 03/12, dont 1 écartée
+(bruit au travail). L'ancienne fenêtre renvoyait 0 et 0.
+
+**Runs du 08/12/2026 (en local).**
+- *Run normal depuis le 03/12* : 3 sources extraites (0,07 $), 2 fiches créées, 1 écartée
+  hors périmètre.
+- *Rattrapage ponctuel* des études publiées avant le 26/08 mais entrées dans les API du
+  26/08 au 02/12, que le run de contrôle ne pouvait pas voir : 48 résultats (22 OpenAlex,
+  26 Europe PMC), 6 écartés pour bruit au travail, 9 doublons entre API, aucun déjà en
+  base ; 33 sources extraites (0,57 $), 17 fiches créées, 16 écartées hors périmètre.
+  Fait par un script hors dépôt, avec la même chaîne que `main.py`. La borne « publiées
+  avant le 26/08 » évitait de repayer les études déjà jugées le 03/12.
+
+**Tentatives de lecture.** Europe PMC répondait ce jour-là par intermittence « 503
+Service Temporarily Unavailable », et 3 tentatives en 6 secondes échouaient toutes :
+`_lire_page` fait désormais 5 tentatives espacées de 2 à 16 secondes, et laisse remonter
+l'erreur d'origine (`reraise=True`) au lieu d'un `RetryError` muet sur la cause.
+
 ## Dépendances retenues
 
 - `anthropic` — `web_search` et extraction structurée.

@@ -73,7 +73,9 @@ main.py  (point d'entrée unique, un run hebdomadaire)
   │    recherche_apis.py   OpenAlex + Europe PMC (clé OpenAlex facultative),
   │                        requêtes bruit environnemental ET santé, toutes
   │                        les pages jusqu'à un plafond, bruit au travail
-  │                        écarté (journalisé) avant l'extraction
+  │                        écarté (journalisé) avant l'extraction ; fenêtre
+  │                        sur la date d'ENTRÉE dans l'API, pas de
+  │                        publication (Décision 12)
   │    recherche_web.py    outil web_search d'Anthropic, limité à
   │                        config/domains_whitelist.yaml — DÉSACTIVÉ depuis
   │                        le 04/12/2026 (non appelé, Décision 10 de l'étape 2)
@@ -203,6 +205,11 @@ kanban et décisions dans le `FEUILLE_DE_ROUTE.md` racine.
   50 résultats lus par API sans pagination, et aucun résumé Europe PMC transmis
   à l'extraction. Les fiches du premier run (août 2026, 10 ans) ne couvrent
   donc que le haut du classement de chaque API.
+- Fenêtre de recherche corrigée le 08/12/2026 (Décision 12 de l'étape 2) : jusque-là,
+  filtre sur la date de publication, alors que 30 à 40 % des études entrent dans les API
+  plus de 15 jours après ; elles n'étaient jamais retrouvées. OpenAlex ne filtre sur la
+  date d'entrée que dans ses offres payantes : le tri se fait dans le code, sur
+  `created_date`, après lecture des 120 derniers jours de publication.
 - Les études jugées hors périmètre ne sont pas mémorisées : si l'une réapparaît
   dans un run suivant, elle est extraite (payée) à nouveau. Rare en usage normal
   (seule la journée de jonction entre deux runs se recouvre).
