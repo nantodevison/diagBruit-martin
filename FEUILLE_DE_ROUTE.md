@@ -11,7 +11,7 @@ décisions. Gardez-le court.
 
 <!-- début kanban : section régénérée par taches.py, ne pas modifier à la main -->
 ## Kanban (Grist)
-_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-06 03:04_
+_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-08 22:34_
 
 ### 🖐️ À faire
 - [ ] #285 PLU : question à l'équipe de dev sur la séparation des géométries Box préprod/prod, et chargement du 067 en préprod pour l'ATIP (Haute, EPIC « Urbanisme-PLU »)
@@ -19,12 +19,12 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - [ ] #287 PLU : proposition automatique des slugs et contrôle dès la saisie (maillon faible) (Haute, EPIC « Urbanisme-PLU »)
 - [ ] #257 Coût : tester effort low ou extraction sans thinking (Moyenne, EPIC « Veille-Santé »)
 - [ ] #259 Repérer les reprises d'études déjà connues (Moyenne, EPIC « Veille-Santé »)
-- [ ] #260 Vérifier l'écart date d'ajout Notion / date de publication OpenAlex (Moyenne, EPIC « Veille-Santé »)
 - [ ] #283 Évaluer le rattrapage 2016-2026 non couvert par le premier run (Moyenne, EPIC « Veille-Santé »)
 - [ ] #288 PLU : étape 7, refuser le dépôt Box d'un fichier géométrie déjà présent (Moyenne, EPIC « Urbanisme-PLU »)
 - [ ] #290 PLU : mesurer les sous-secteurs oubliés par zone_urba_auto, corriger g308 (Moyenne, EPIC « Urbanisme-PLU »)
 - [ ] #298 Fiches vides (titre seul) : les signaler ou ne pas les extraire (Moyenne, EPIC « Veille-Santé »)
 - [ ] #301 Extraction : rédiger resume et resultat_cle avec les accents (Moyenne, EPIC « Veille-Santé »)
+- [ ] #323 Remplir pertinence et verdict sur les fiches antérieures au 08/12 (160, dont 88 favoris) (Moyenne, EPIC « Veille-Santé »)
 - [ ] #255 Artefact v2 : regard transversal Enfants (Basse, EPIC « Veille-Santé »)
 - [ ] #256 Diagnostiquer les 2 échecs d'extraction sur des pages Inserm (Basse, EPIC « Veille-Santé »)
 - [ ] #258 Canal web : un contexte propre à chaque source (Basse, EPIC « Veille-Santé »)
@@ -33,43 +33,53 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - [ ] #289 PLU : vérifier l'occurrence 2_67239 (PADD, « axes routiers ») (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #291 PLU : documenter le décalage de la couche texte des PDF « modèle » (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #292 PLU : relire les titres et messages fixes (vocabulaire juridique) (Basse, EPIC « Urbanisme-PLU »)
-
-### ♻️ En cours
-- [ ] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
+- [ ] #322 Nettoyer les anciennes étiquettes de source_bruit dans Notion (39 options libres) (Basse, EPIC « Veille-Santé »)
 
 ### ✅ Fait
+- [x] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
 - [x] #252 Artefact lot 4 : script de génération de la page HTML (Jinja2) (Haute, EPIC « Veille-Santé »)
 - [x] #253 Artefact lot 5 : publication sur GitHub Pages de diagBruit-martin (Haute, EPIC « Veille-Santé »)
 - [x] #254 Run de contrôle de la veille de bout en bout (Haute, EPIC « Veille-Santé »)
 - [x] #263 Corriger la recherche API (requêtes, pagination, clé OpenAlex) avant le run de contrôle (Haute, EPIC « Veille-Santé »)
 - [x] #293 Relire les 76 fiches du run de contrôle (Haute, EPIC « Veille-Santé »)
+- [x] #314 Recherche API : expliquer le zéro résultat brut sur une fenêtre courte (run du 07/12) (Haute, EPIC « Veille-Santé »)
+- [x] #315 Recherche API : ne pas avancer la date de départ quand une API est en panne (Haute, EPIC « Veille-Santé »)
+- [x] #321 Périmètre de la veille : éoliennes, pompes à chaleur, motos (Haute, EPIC « Veille-Santé »)
 - [x] #251 Artefact lot 3 : run à 15 jours et retrait du déclencheur push (Moyenne, EPIC « Veille-Santé »)
+- [x] #260 Vérifier l'écart date d'ajout Notion / date de publication OpenAlex (Moyenne, EPIC « Veille-Santé »)
 - [x] #282 Dédoublonner avant l'extraction (économie) (Moyenne, EPIC « Veille-Santé »)
 
 <!-- fin kanban -->
 
 ## Veille bruit-santé (`veille-bruit-sante/`)
 
-### Où on en est (06/12/2026)
-- Lots 4 et 5 livrés (#252, #253) : la page de synthèse est publiée chaque lundi sur
-  https://nantodevison.github.io/diagBruit-martin/ (non référencée). Testée par deux
-  lancements manuels « page seule ».
-- Lot 2 livré (#250) ; **premier run automatique complet lundi 07/12** (semaine 50) :
-  veille payante, rattrapage depuis le 03/12, puis publication de la page.
-- Coût de l'extraction environ doublé (~0,026 $ par fiche contre ~0,012 $).
+### Où on en est (08/12/2026)
+- La page de synthèse est publiée chaque lundi sur
+  https://nantodevison.github.io/diagBruit-martin/ (non référencée). Le cron tourne
+  (lundi 6 h 17 UTC), mais GitHub ne garantit pas l'heure : 12 h de retard constatées.
+- Recherche corrigée (#314, #315) : la veille lit ce qui **entre** dans les API depuis son
+  dernier passage, et s'annule si une API est illisible. 19 fiches créées le 08/12
+  (2 du run, 17 d'un rattrapage ponctuel), relues : 6 favoris.
+- Périmètre élargi (#321) à l'éolien, aux pompes à chaleur et aux motos ; recherche par
+  paires « source ET bruit » ; socle 1.2 avec la rubrique « sources émergentes ».
+- Lot 2 clos (#250) : `pertinence` retrouve 6 favoris sur 6 ; `verdict` suit des règles
+  ordonnées, et sa stabilité se mesure (8 fiches sur 10 identiques à consigne identique).
+- Appels LLM du 08/12 (run, rattrapage, essais) : environ 2,1 $.
 
 ### Prochaines étapes
-1. **Lundi 07/12 — vérifier le premier run** (onglet Actions) : réussite des deux jobs,
-   et **aucun identifiant Notion dans le journal** (vérifié en local seulement pour
-   `main.py`).
-2. **Relire les fiches du premier run** avec la vue « À relire » triée par `pertinence`
-   puis `priorite`. Si `pertinence` et `verdict` tiennent sur ces fiches neuves, passer
-   #250 en Fait. Cocher `favori` publie la fiche : voir le guide d'utilisation.
-3. **#301** : accents dans `resume` et `resultat_cle` (visible sur la page publique).
+1. **Lundi 14/12 — page seule** (gratuit) : vérifier que l'encart « Pompes à chaleur » et
+   les 6 nouveaux favoris apparaissent.
+2. **Lundi 21/12 — premier run payant** avec le nouveau périmètre, la nouvelle recherche
+   et le socle 1.2 : relire `pertinence` et `verdict` sur les fiches neuves. L'annulation
+   « tout ou rien » n'a encore été vue qu'en local, jamais sur GitHub Actions.
+3. **#323** : `pertinence` et `verdict` sont vides sur les 160 fiches d'avant le 08/12,
+   dont 88 favoris affichés sur la page.
+4. **#301** : accents dans `resume` et `resultat_cle` (visible sur la page publique).
 
-En parallèle, selon le temps : #257 (coût de l'extraction, devenu plus urgent), #298 (fiches
-vides), #258 (place du canal web, donc de la littérature grise), #283 (rattrapage
-2016-2026). #299 (musique amplifiée) attend la décision de l'équipe.
+En parallèle, selon le temps : #283 (rattrapage 2016-2026, avec une option ciblée sur les
+trois nouvelles sources, environ 6 $), #257 (coût de l'extraction), #298 (fiches vides),
+#322 (anciennes étiquettes de `source_bruit`), #258 (place du canal web, donc de la
+littérature grise). #299 (musique amplifiée) attend la décision de l'équipe.
 
 ### Historique (fait)
 <!-- Les tâches ouvertes sont suivies dans Grist (kanban ci-dessus) depuis le 18/11/2026. -->
@@ -84,8 +94,23 @@ vides), #258 (place du canal web, donc de la littérature grise), #283 (rattrapa
 - 04/12 — Import dans `diagBruit-martin` avec l'historique (PR #4), secrets recréés ;
   nettoyage du fork : secrets de la veille supprimés, branches et worktree locaux
   retirés, `main` local du clone de l'équipe recalé sur `upstream/main`.
+- 07–08/12 — Premier run planifié jamais lancé à 6 h UTC : cron déplacé à 6 h 17, essai
+  ponctuel parti avec 12 h de retard. Zéro résultat des API expliqué (#314, #260) : la
+  recherche filtrait sur la date de publication, alors que 30 à 40 % des études sont
+  indexées plus de 15 jours après. Fenêtre déplacée sur la date d'entrée dans l'API ;
+  rattrapage des études perdues (17 fiches, 0,57 $). Run annulé si une API est illisible
+  (#315). Clé OpenAlex masquée dans les messages d'erreur.
+- 08/12 — Périmètre élargi (#321) après la relecture des 19 fiches : sources `Eolien` et
+  `Pompes a chaleur`, motos nommées dans `Routier`, options créées dans Notion. Recherche
+  par paires « source ET bruit » : sur l'éolien, 162 études attrapées sur 210 depuis 2016,
+  au lieu de 101.
 
 #### Artefact de synthèse (étape 5)
+- 08/12 — Lot 2 clos (#250) : le résumé du socle transmis au modèle dit ce que l'on sait
+  source par source, la consigne de `verdict` s'applique dans l'ordre, et
+  `tester_qualification` mesure la stabilité. Socle 1.2 : rubrique `sources_emergentes`
+  (pompes à chaleur, d'après une revue systématique de 2026), affichée dans « Pistes à
+  suivre ».
 - 05–06/12 — Lot 4 (#252) : `etape5_artefact/generer_page.py` + gabarit Jinja2, lecture
   seule de Notion ; 31 « Retenus », 31 nouveautés. Lot 5 (#253) : workflow à deux jobs,
   Pages activé, identifiant Notion retiré des journaux, actions Node 24 épinglées par
@@ -232,6 +257,22 @@ vides), #258 (place du canal web, donc de la littérature grise), #283 (rattrapa
 - 2026-12-06 — Actions épinglées par SHA, mises à jour par Dependabot (mensuel) — le
   workflow manipule les clés Anthropic et Notion ; une étiquette de version peut être
   déplacée, pas une empreinte.
+- 2026-12-08 — Cron à 6 h 17 UTC, et rien ne doit dépendre de l'heure exacte du run —
+  GitHub retarde ou abandonne les runs planifiés à l'heure ronde.
+- 2026-12-08 — Fenêtre de recherche sur la date d'entrée dans les API, et non sur la date
+  de publication (Décision 12 de l'étape 2) — sinon les études indexées tard sont perdues
+  sans trace.
+- 2026-12-08 — Tout ou rien : une API illisible annule le run avant l'extraction
+  (Décision 13) — continuer avec une seule API ferait avancer la date de départ.
+- 2026-12-08 — Éolien, pompes à chaleur et motos entrent dans `Coeur diagBruit`, sans
+  valeur à part pour un « périmètre à venir » — l'équipe veut traiter ces sujets, et ce
+  sont déjà des favoris.
+- 2026-12-08 — Mots-clés de recherche par paires « source ET bruit » pour les sources du
+  périmètre — une expression figée manque « noise from wind turbines ».
+- 2026-12-08 — Socle : une source peut y entrer seule, par la rubrique
+  `sources_emergentes` ; `date_revision` est réservée aux révisions d'ensemble et
+  `date_modification` note les ajouts ponctuels — déplacer `date_revision` aurait retiré
+  de la page 31 des 37 favoris affichés.
 
 ## Urbanisme PLU (`poc-urbanisme-plu/`)
 
