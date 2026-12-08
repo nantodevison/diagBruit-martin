@@ -155,6 +155,10 @@ déclenchement à chaque push sur `master` depuis le 03/12/2026.
 - **Deux dédoublonnages distincts** (interne au run / contre Notion) partagent
   les fonctions de normalisation de `dedoublonnage.py` : ne pas les dupliquer.
 - **Un échec isolé n'interrompt pas le run** (écriture d'une fiche, URL morte).
+  **Exception : une API de recherche illisible annule le run avant l'extraction**
+  (`RechercheIncomplete`, code de sortie 1, run GitHub rouge) — sinon la date de départ
+  avancerait et les études de cette API seraient perdues (Décision 13 de l'étape 2).
+  Rien n'est payé ni écrit ; relancer à la main, case « veille » cochée.
 - **Rien n'est écarté silencieusement** : toute exclusion (échec, hors
   périmètre, doublon) est journalisée avec le titre et la raison ; un contenu
   trop pauvre est écrit avec `a_verifier` plutôt qu'exclu.

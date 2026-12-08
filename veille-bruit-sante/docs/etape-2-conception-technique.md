@@ -132,6 +132,8 @@ Deux études sont considérées identiques si leurs DOI normalisés sont égaux 
 
 Reprend la politique du projet (voir `etape-1-conception-technique.md`, posture, et `etape-3-integration-notion-diagbruit.md`) : `tenacity` (3 tentatives, délai exponentiel) sur chaque appel réseau individuel (un appel OpenAlex, un appel Europe PMC, l'appel `web_search`, un appel d'extraction). Un canal de recherche entièrement en échec après ses tentatives ne bloque pas l'autre — `executer()` retourne la liste construite à partir du ou des canaux qui ont fonctionné, avec un `print`/log signalant le canal en échec. Une étude dont l'extraction structurée échoue est écartée du run (journalisée), plutôt que transmise à l'étape 3 avec des champs incomplets.
 
+*Modifié le 08/12/2026 : une API de recherche en échec annule désormais le run avant l'extraction, et le nombre de tentatives passe à 6 — voir Décision 13.*
+
 ## Décision 7 — Qualification : le LLM décrit, des règles Python décident
 
 *Ajoutée le 24/09/2026, après la relecture manuelle de la base (voir
@@ -392,6 +394,52 @@ publication officielle.
 Service Temporarily Unavailable », et 3 tentatives en 6 secondes échouaient toutes :
 `_lire_page` fait désormais 5 tentatives espacées de 2 à 16 secondes, et laisse remonter
 l'erreur d'origine (`reraise=True`) au lieu d'un `RetryError` muet sur la cause.
+*(Porté à 6 tentatives le même jour : voir Décision 13.)*
+
+## Décision 13 — Tout ou rien quand une API ne peut pas être lue (08/12/2026)
+
+*Carte Grist #315. Revient sur un point de la Décision 6.*
+
+**Constat.** La Décision 6 laissait un canal en échec ne pas bloquer l'autre : le run
+continuait avec les résultats de l'API qui répondait. Or la date de départ du run suivant
+se lit sur la fiche la plus récente de Notion (Décision 3 de l'étape 1) : dès qu'une API
+crée des fiches, la date avance **pour les deux**. Les études de l'API en panne, sur la
+période du run, n'étaient donc jamais retrouvées, et le run restait vert. Le 08/12/2026,
+Europe PMC a répondu « 503 » à deux runs de suite.
+
+**Décisions.**
+- Si la lecture d'une API est interrompue par une erreur (dès la première page ou en
+  cours de pagination), `recherche_apis.executer()` lève `RechercheIncomplete` au lieu de
+  renvoyer les résultats de l'autre. Les deux API sont interrogées avant, pour que le
+  journal donne l'état de chacune.
+- `main.py` intercepte cette erreur **avant l'extraction** : rien n'est payé, rien n'est
+  écrit dans Notion, la date de départ ne bouge pas. Il affiche « RUN ANNULE », avec la
+  date d'où le prochain run reprendra, et sort avec le code 1 : le run GitHub passe au
+  rouge. La page n'est pas régénérée ce jour-là, la précédente reste en ligne
+  (comportement déjà prévu par le workflow).
+- En contrepartie, `_lire_page` est plus patient : 6 tentatives, espacées de 2 à
+  32 secondes (une minute en tout).
+- Pour ne pas attendre le run suivant : relancer le workflow à la main, case « veille »
+  cochée.
+
+**Pourquoi.**
+- *Tout ou rien plutôt qu'une date de départ par API* : il faudrait mémoriser, pour chaque
+  API, la date de sa dernière lecture réussie. La base Notion est la seule mémoire du
+  projet, et elle ne dit pas de quelle API vient une fiche ; une API qui ne crée aucune
+  fiche pendant un mois garderait en outre une date ancienne, et ferait ré-extraire à
+  chaque run les études hors périmètre.
+- *Retarder plutôt que perdre* : c'est la règle « rien n'est écarté silencieusement ».
+  Un run rouge se voit et se relance ; une étude perdue ne se voit pas.
+
+**Limite connue, non traitée.** Le même mécanisme joue si un plafond est atteint
+(`PLAFOND_PAR_API`, `PLAFOND_LECTURE_OPENALEX`) : les études non lues sont signalées dans
+le journal, mais la date avance. Annuler le run ne conviendrait pas ici (le run suivant
+buterait sur le même plafond). Loin d'être atteint en usage normal : une quinzaine de
+jours représente quelques dizaines d'études, pour un plafond de 300.
+
+**Essais gratuits (08/12/2026).** Panne d'Europe PMC simulée dans `main.py` : « RUN
+ANNULE », code de sortie 1, ni extraction ni écriture appelées. Sans panne : recherche
+inchangée.
 
 ## Dépendances retenues
 

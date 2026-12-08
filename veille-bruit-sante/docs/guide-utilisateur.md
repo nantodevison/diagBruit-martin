@@ -20,8 +20,15 @@ cd veille-bruit-sante
 python main.py
 ```
 
-- **Ce qu'il fait** : il cherche les publications parues depuis la date du dernier ajout
-  dans la base, les résume, les qualifie et crée une fiche par nouvelle étude.
+- **Ce qu'il fait** : il cherche les publications **entrées dans les bases scientifiques**
+  (OpenAlex, Europe PMC) depuis la date du dernier ajout dans la base, les résume, les
+  qualifie et crée une fiche par nouvelle étude. Une étude peut donc avoir été publiée
+  plusieurs semaines plus tôt : les bases mettent du temps à référencer les articles.
+- **S'il s'arrête sur « RUN ANNULE »** (run rouge dans l'onglet *Actions*) : une des deux
+  bases scientifiques était indisponible. Rien n'a été payé ni écrit, et rien n'est
+  perdu : le run suivant reprendra la même période. Pour ne pas attendre quinze jours,
+  relance-le à la main en cochant la case « veille ». La page publique n'est pas
+  régénérée ce jour-là, la précédente reste en ligne.
 - **Combien il coûte** : environ 2 à 3 centimes par étude trouvée (appels à l'API
   Anthropic). C'était 1 à 2 centimes avant le 05/12/2026 : juger chaque document par
   rapport au socle (colonnes `pertinence` et `verdict`) fait davantage réfléchir le modèle.

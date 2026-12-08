@@ -68,12 +68,18 @@ REQUETE_BRUIT = _ou(EXPRESSIONS_BRUIT)
 REQUETE_SANTE = _ou(TERMES_SANTE)
 
 
-# 5 tentatives, espacées de 2, 4, 8 puis 16 secondes : Europe PMC répond par moments
-# « 503 Service Temporarily Unavailable » plusieurs fois de suite (constaté le 08/12/2026,
-# où 3 tentatives en 6 secondes échouaient toutes).
+class RechercheIncomplete(Exception):
+    """Au moins une API n'a pas pu être lue en entier. Le run doit s'arrêter avant
+    l'extraction : voir `executer` et la Décision 13."""
+
+
+# 6 tentatives, espacées de 2, 4, 8, 16 puis 32 secondes (une minute de patience en tout) :
+# Europe PMC répond par moments « 503 Service Temporarily Unavailable » plusieurs fois de
+# suite (constaté le 08/12/2026, où 3 tentatives en 6 secondes échouaient toutes). Depuis
+# la Décision 13, une lecture en échec annule le run : autant être patient avant.
 # reraise=True : après la dernière tentative, c'est l'erreur d'origine qui remonte (par
 # exemple « 503 Server Error »), et non un « RetryError » qui ne dit rien de la cause.
-@retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=2, min=2, max=30),
+@retry(stop=stop_after_attempt(6), wait=wait_exponential(multiplier=2, min=2, max=60),
        reraise=True)
 def _lire_page(url: str, params: dict) -> dict:
     """Lit une page de résultats. En cas de code 429 (trop de requêtes), attend la durée
@@ -149,8 +155,10 @@ def _entre_dans_la_fenetre(travail: dict, date_depuis: date, date_jusqu_a: date)
     return date_depuis <= entree <= date_jusqu_a
 
 
-def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> list[dict]:
-    """Bruit cherché dans le TITRE seulement : dans le résumé, OpenAlex remontait trop de
+def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> tuple[list[dict], bool]:
+    """Retourne (sources, lecture interrompue par une erreur ?).
+
+    Bruit cherché dans le TITRE seulement : dans le résumé, OpenAlex remontait trop de
     hors-sujet (bruit statistique, informatique…). Europe PMC, plus précis sur ce thème,
     garde la recherche dans le titre et le résumé — les deux se complètent (Décision 9).
 
@@ -202,7 +210,7 @@ def _rechercher_openalex(date_depuis: date, date_jusqu_a: date) -> list[dict]:
 
     resultats = [_vers_source_openalex(t) for t in nouveaux[:PLAFOND_PAR_API]]
     _journaliser_lecture("OpenAlex", len(nouveaux), len(resultats), interrompu)
-    return resultats
+    return resultats, interrompu
 
 
 # --- Europe PMC -------------------------------------------------------------------------
@@ -223,8 +231,10 @@ def _vers_source_europe_pmc(article: dict) -> dict:
     }
 
 
-def _rechercher_europe_pmc(date_depuis: date, date_jusqu_a: date) -> list[dict]:
-    """Fenêtre (Décision 12) : `FIRST_IDATE` est la date de première indexation dans Europe
+def _rechercher_europe_pmc(date_depuis: date, date_jusqu_a: date) -> tuple[list[dict], bool]:
+    """Retourne (sources, lecture interrompue par une erreur ?).
+
+    Fenêtre (Décision 12) : `FIRST_IDATE` est la date de première indexation dans Europe
     PMC (et non `FIRST_PDATE`, la date de publication). Aucune borne sur la date de
     publication : un texte ancien nouvellement indexé ressort, distingué par `nouveaute`."""
     params = {
@@ -260,7 +270,7 @@ def _rechercher_europe_pmc(date_depuis: date, date_jusqu_a: date) -> list[dict]:
 
     resultats = resultats[:PLAFOND_PAR_API]
     _journaliser_lecture("Europe PMC", total, len(resultats), interrompu)
-    return resultats
+    return resultats, interrompu
 
 
 # --- Filtre et point d'entrée -----------------------------------------------------------
@@ -281,11 +291,24 @@ def _ecarter_bruit_travail(sources: list[dict]) -> list[dict]:
 
 def executer(date_depuis: date, date_jusqu_a: Optional[date] = None) -> list[dict]:
     """Retourne la liste brute des études ENTRÉES dans les deux API entre `date_depuis` et
-    `date_jusqu_a` (aujourd'hui par défaut), sans les études sur le bruit au travail. Un
-    canal en échec n'empêche pas l'autre de produire des résultats — voir
-    etape-2-conception-technique.md, Décisions 6 et 12."""
+    `date_jusqu_a` (aujourd'hui par défaut), sans les études sur le bruit au travail — voir
+    etape-2-conception-technique.md, Décisions 12 et 13.
+
+    Tout ou rien (Décision 13) : si une API n'a pas pu être lue en entier, lève
+    `RechercheIncomplete` au lieu de renvoyer les résultats de l'autre. La date de départ
+    du run suivant se lit sur la fiche la plus récente de Notion : des fiches créées à
+    partir d'une seule API feraient avancer cette date pour les deux, et les études de
+    l'API en panne ne seraient jamais retrouvées. Les deux API sont interrogées avant de
+    lever l'erreur, pour que le journal donne l'état de chacune."""
     date_jusqu_a = date_jusqu_a or date.today()
     resultats: list[dict] = []
-    resultats.extend(_rechercher_openalex(date_depuis, date_jusqu_a))
-    resultats.extend(_rechercher_europe_pmc(date_depuis, date_jusqu_a))
+    api_en_echec: list[str] = []
+    for nom, rechercher in (("OpenAlex", _rechercher_openalex),
+                            ("Europe PMC", _rechercher_europe_pmc)):
+        trouves, interrompu = rechercher(date_depuis, date_jusqu_a)
+        resultats.extend(trouves)
+        if interrompu:
+            api_en_echec.append(nom)
+    if api_en_echec:
+        raise RechercheIncomplete(" et ".join(api_en_echec))
     return _ecarter_bruit_travail(resultats)

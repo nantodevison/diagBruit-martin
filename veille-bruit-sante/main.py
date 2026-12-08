@@ -3,12 +3,14 @@
 Décision 2 et 3.
 """
 import os
+import sys
 from datetime import date
 
 from dotenv import load_dotenv
 from notion_client import Client
 
 from etape2_recherche_extraction.main import executer as executer_etape2
+from etape2_recherche_extraction.recherche_apis import RechercheIncomplete
 from etape3_integration_notion.etat_existant import recuperer_etat_existant
 from etape3_integration_notion.main import executer as executer_etape3
 from notion_utils import marquer_ajouts_manuels, resoudre_data_source_id
@@ -56,7 +58,16 @@ def main() -> None:
     # pour ne pas extraire (payer) une etude deja en base — Decision 11 de l'etape 2.
     doi_existants, titres_existants = recuperer_etat_existant(notion, data_source_id)
 
-    etudes = executer_etape2(date_depuis, doi_existants, titres_existants)
+    try:
+        etudes = executer_etape2(date_depuis, doi_existants, titres_existants)
+    except RechercheIncomplete as erreur:
+        # Tout ou rien (Décision 13 de l'étape 2) : l'erreur est levée avant l'extraction,
+        # donc rien n'a été payé ni écrit. Le code de sortie 1 fait échouer le run GitHub.
+        print(f"[main] RUN ANNULE : {erreur} n'a pas pu etre lu en entier. Rien n'a ete "
+              f"extrait ni ecrit dans Notion. La date de depart ne bouge pas : le prochain "
+              f"run reprendra depuis le {date_depuis.isoformat()}. Pour ne pas attendre, "
+              "relancer le workflow a la main, case « veille » cochee.")
+        sys.exit(1)
     print(f"[main] {len(etudes)} etude(s) retenue(s) apres extraction et dedoublonnage interne")
 
     executer_etape3(etudes, notion, data_source_id, doi_existants, titres_existants)

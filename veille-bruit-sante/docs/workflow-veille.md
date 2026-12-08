@@ -14,7 +14,8 @@ flowchart TD
     GA["⏰ Lancement tous les 15 jours<br/>GitHub Actions, lundi 6 h 17 UTC<br/>(prêt avant 8 h à Paris)"] --> DATE["Date de départ<br/>= dernière date_ajout dans Notion"]
     DATE --> RECH{{"Recherche de documents"}}
     RECH -.-> WEB["Recherche web — désactivée le 04/12/2026<br/>web_search, domaines de la liste blanche"]
-    RECH --> API["API scientifiques<br/>OpenAlex, Europe PMC<br/>bruit environnemental ET santé,<br/>toutes les pages (plafond 300 par API)"]
+    RECH --> API["API scientifiques<br/>OpenAlex, Europe PMC<br/>bruit environnemental ET santé,<br/>études ENTRÉES dans l'API depuis la date de départ,<br/>toutes les pages (plafond 300 par API)"]
+    API -->|"une API illisible<br/>après 6 tentatives"| ANNUL["⛔ Run annulé avant l'extraction<br/>rien de payé ni d'écrit, run rouge,<br/>la date de départ ne bouge pas"]
     WEB -.-> EXTR["Extraction par le LLM<br/>1 appel par document"]
     API --> TRAV{"Bruit au travail ?<br/>règle sur le titre, gratuite"}
     TRAV -->|oui| LOG0["📝 Journal : écarté + mot repéré"]
@@ -58,7 +59,10 @@ flowchart TD
   endroits (bruit au travail repéré dans le titre avant l'extraction — ajouté le
   03/12/2026 —, échec d'extraction, hors périmètre, doublon), et chacun est inscrit dans le
   journal du run GitHub Actions avec le titre et la raison. Un contenu trop pauvre pour
-  être jugé n'est pas exclu : il est écrit avec la mention « à vérifier ».
+  être jugé n'est pas exclu : il est écrit avec la mention « à vérifier ». Si l'une des
+  deux API ne peut pas être lue, le run entier est annulé avant l'extraction (08/12/2026) :
+  continuer avec une seule API ferait avancer la date de départ, et les études de l'autre
+  seraient perdues sans trace.
 - **La priorité informe, la case `favori` décide.** La priorité (Haute / À examiner /
   Faible) est calculée automatiquement pour ordonner la relecture ; seule la case
   `favori`, cochée à la main, traduit le choix de l'utilisateur.
