@@ -5,7 +5,7 @@
 ## Vue d'ensemble
 
 ```
-lundi 6 h 17 UTC (cron hebdomadaire)
+lundi 6 h 17 UTC (cron hebdomadaire ; secours lundi 13 h 47 et mardi 6 h 41, Décision 8)
   ├─ semaine paire  : python main.py            (veille payante, Décision 5)
   └─ chaque semaine : python -m etape5_artefact.generer_page   (gratuit, Décision 6)
                         lit socle/etat-connaissances.yaml + base Notion
@@ -271,7 +271,7 @@ Les 11 favoris manqués : 6 par des consignes trop strictes (4 sur un bruit envi
 04/12/2026 dans `.github/workflows/veille-bruit-sante.yml` (étape « Semaine ISO
 paire ? »). La génération de la page chaque semaine viendra avec le lot 4.*
 
-- Le cron reste hebdomadaire (`17 6 * * 1`, décalé hors de l'heure ronde le 07/12/2026) : GitHub ne sait pas planifier « tous les 15 jours ».
+- Le cron reste hebdomadaire (`17 6 * * 1`, décalé hors de l'heure ronde le 07/12/2026, doublé de deux rendez-vous de secours le 14/12/2026, Décision 8) : GitHub ne sait pas planifier « tous les 15 jours ».
 - Une étape du workflow calcule le numéro de semaine ISO (`date +%V`) ; `main.py` ne tourne que **les semaines paires**. Un lancement manuel (`workflow_dispatch`) tourne toujours. *(Modifié le 05/12/2026, lot 5 : un lancement manuel ne lance la veille que si la case « veille » est cochée ; par défaut, il ne publie que la page.)*
 - La génération de la page (Décision 6), gratuite, tourne **chaque semaine**, pour que les « Retenus » cochés entre deux runs apparaissent sans attendre.
 - Le déclencheur `push` sur `main` est **retiré**.
@@ -325,6 +325,50 @@ Dans le workflow, après la génération : `actions/upload-pages-artifact` puis 
 - **Identifiant Notion dans les journaux** : la bibliothèque `notion_client` journalisait l'identifiant de la base (« Could not find database with ID… ») lors de la résolution data source / base, sans qu'il soit masqué (réécrit avec des tirets). Les journaux d'un dépôt public étant publics, `notion_utils.resoudre_data_source_id` essaie désormais le data source d'abord, coupe cet avertissement, et ses propres messages d'erreur ne citent plus l'identifiant. Aucun run n'avait encore eu lieu sur ce dépôt : rien n'a fuité.
 - **Activation de Pages** (Settings > Pages > Source « GitHub Actions ») : faite à la main par Martin.
 - **06/12/2026 — actions à jour et épinglées** : `checkout` v7 et `setup-python` v7 (Node 24, Node 20 n'étant plus maintenu) ; les quatre actions sont épinglées sur l'empreinte (SHA) de leur version, et `.github/dependabot.yml` propose les mises à jour une fois par mois, en une seule PR. `checkout` ne conserve plus le jeton GitHub (`persist-credentials: false`). **Pourquoi :** le workflow manipule les clés Anthropic et Notion ; une étiquette de version (`@v7`) peut être déplacée vers un autre code si le compte de l'éditeur est compromis (cas réel : `tj-actions/changed-files`, 2025), pas une empreinte.
+
+## Décision 8 — Déclenchement fiabilisé : trois rendez-vous et un signal à healthchecks.io
+
+*Conçue et validée par Martin le 14/12/2026.*
+
+**Constat.** Le cron de GitHub ne garantit rien, et un run abandonné ne laisse aucune trace
+(GitHub prévient d'un échec, jamais d'une absence) : lundi 07/12/2026 (6 h pile) et lundi
+14/12/2026 (6 h 17), aucun run n'est parti ; un essai du 07/12 est parti avec 12 h de retard.
+
+**Décision.**
+- **Trois rendez-vous par semaine**, hors de l'heure ronde : lundi 6 h 17, lundi 13 h 47,
+  mardi 6 h 41 (UTC), tous dans la même semaine ISO : la règle des semaines paires
+  (Décision 5) est inchangée.
+- **Job `controle`** en tête (seul droit : `actions: read`). Pour un run planifié, il cherche
+  depuis le lundi 0 h UTC un run **réussi** qui est soit planifié (`event == schedule`), soit
+  un lancement manuel « veille + page » ; s'il en trouve un, `veille` et `deploiement` sont
+  sautés. Un lancement manuel n'est jamais bloqué.
+- **Nom de run** (`run-name`) : `Run planifié`, `Lancement manuel : veille + page` ou
+  `Lancement manuel : page seule`. Un run planifié est reconnu par son déclencheur et non par
+  son nom, ce qui couvre aussi les runs antérieurs à ce changement.
+- **Job `signal`** en fin de run, même après un échec (`always()`), seulement pour un run qui
+  a travaillé (planifié non sauté, ou manuel avec la veille) : `curl` vers l'adresse de
+  healthchecks.io si `deploiement` a réussi, vers `<adresse>/fail` sinon. Adresse dans le
+  secret `HEALTHCHECK_URL` ; s'il manque, un avertissement est affiché et rien n'est envoyé.
+- **Réglage du check healthchecks.io** : planning cron `17 6 * * 1`, fuseau UTC, tolérance
+  2 jours. Courriel si rien n'est arrivé le mercredi 6 h 17 UTC, ou dès un `/fail`.
+
+**Pourquoi :**
+- *Seul un succès compte*, pour que le rendez-vous suivant réessaie : la panne la plus
+  probable (une API illisible) est passagère, et le « tout ou rien » (Décision 13 de
+  l'étape 2) annule alors le run avant l'extraction payante. Risque accepté : un échec
+  *après* l'extraction ferait payer deux fois (1 à 2 $), signalé par `/fail`.
+- *Un lancement manuel « page seule » ne compte pas* : un test gratuit ne doit pas empêcher
+  la veille d'une semaine paire.
+- *Aucune action tierce ajoutée* (seulement `gh` et `curl`, présents sur la machine de
+  GitHub) : cohérent avec l'épinglage des actions (Décision 7, 06/12/2026).
+- *Limites* : si les trois rendez-vous sont abandonnés, la veille ne tourne pas d'elle-même
+  (le courriel du mercredi invite à la lancer à la main) ; le signal dit que le run a
+  abouti, pas que son contenu est bon.
+
+**Tests** : la recherche du job `controle` a été rejouée sur l'historique réel le 14/12/2026
+(semaine du 07/12 : le run planifié du 08/12 est trouvé ; semaine du 14/12 : rien, le
+lancement manuel « page seule » du soir n'est pas compté). Premier fonctionnement réel
+attendu le lundi 21/12/2026.
 
 ## Arbitrages de la validation (17/11/2026)
 

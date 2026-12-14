@@ -1,12 +1,23 @@
 name: Veille bruit & santé
 
+# Nom affiché dans l'onglet Actions. Il sert aussi au job « controle » : un lancement
+# manuel avec la case « veille » cochée compte comme le travail de la semaine.
+run-name: >-
+  ${{ github.event_name == 'schedule' && 'Run planifié'
+  || (inputs.veille && 'Lancement manuel : veille + page'
+  || 'Lancement manuel : page seule') }}
+
 on:
   schedule:
-    # Hors de l'heure ronde : GitHub retarde ou abandonne davantage de runs planifiés à
-    # l'heure pile (celui du lundi 07/12/2026 à 6h UTC n'a jamais été lancé).
-    # L'heure n'est pas garantie : un essai planifié le 07/12/2026 à 17h37 UTC est parti
-    # avec 12 heures de retard. Ne rien faire dépendre de l'heure exacte du lancement.
-    - cron: "17 6 * * 1" # lundi 6h17 UTC (8h17/7h17 heure de Paris selon l'été/hiver)
+    # Le cron de GitHub ne garantit rien : des runs sont retardés (un essai du 07/12/2026
+    # est parti avec 12 h de retard) ou abandonnés sans trace (lundis 07/12 et 14/12/2026).
+    # D'où trois rendez-vous par semaine, hors de l'heure ronde : le premier qui aboutit
+    # fait le travail, les suivants le constatent (job « controle ») et s'arrêtent.
+    # Une absence totale est signalée par healthchecks.io (job « signal »).
+    # Ne rien faire dépendre de l'heure exacte du lancement.
+    - cron: "17 6 * * 1"  # principal : lundi 6h17 UTC (7h17 ou 8h17 à Paris)
+    - cron: "47 13 * * 1" # secours 1 : lundi 13h47 UTC
+    - cron: "41 6 * * 2"  # secours 2 : mardi 6h41 UTC (même semaine ISO que le lundi)
   # Lancement manuel (onglet Actions > « Run workflow ») : par défaut, il ne fait que
   # régénérer et publier la page, gratuitement. Cocher « veille » pour lancer aussi le
   # run payant (décision du 05/12/2026, lot 5).
@@ -29,8 +40,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 0. Contrôle : le travail de la semaine est-il déjà fait ?
+  # Ne concerne que les runs planifiés ; un lancement manuel passe toujours.
+  # Compte comme « fait » un run RÉUSSI depuis lundi 0h UTC qui est soit planifié, soit
+  # un lancement manuel avec la veille cochée. Un échec ne compte pas : le rendez-vous
+  # suivant réessaie (la panne la plus probable, une API illisible, est passagère).
+  # Un lancement manuel « page seule » ne compte pas non plus : un test gratuit ne doit
+  # pas empêcher la veille d'une semaine paire.
+  controle:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # lire l'historique des runs, rien d'autre
+    outputs:
+      deja_fait: ${{ steps.controle.outputs.deja_fait }}
+    steps:
+      - name: Le travail de la semaine est-il déjà fait ?
+        id: controle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "Lancement manuel : pas de contrôle."
+            echo "deja_fait=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Lundi de la semaine en cours (date -u +%u : 1 = lundi … 7 = dimanche)
+          lundi=$(date -u -d "-$(( $(date -u +%u) - 1 )) days" +%F)
+          n=$(gh run list --workflow veille-bruit-sante.yml --status success \
+                --created ">=$lundi" --limit 50 --json event,displayTitle \
+                --jq '[.[] | select(.event == "schedule"
+                       or .displayTitle == "Lancement manuel : veille + page")] | length')
+          if [ "$n" -gt 0 ]; then
+            echo "Déjà fait cette semaine (depuis le lundi $lundi) : rien à faire."
+            echo "deja_fait=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pas encore fait cette semaine (depuis le lundi $lundi) : on y va."
+            echo "deja_fait=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # 1. Veille (semaines paires) puis génération de la page (chaque semaine).
   veille:
+    needs: controle
+    if: needs.controle.outputs.deja_fait != 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -116,3 +168,35 @@ jobs:
     steps:
       - id: deploiement
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # 3. Signal à healthchecks.io : « le travail de la semaine a abouti » ou « il a échoué ».
+  # healthchecks.io envoie un courriel si aucun signal n'arrive avant mercredi 6h17 UTC
+  # (planning cron « 17 6 * * 1 », tolérance 2 jours), ou dès qu'un signal /fail arrive.
+  # Tourne même si un job précédent a échoué (always), mais seulement pour un run qui a
+  # vraiment travaillé : planifié et non sauté, ou manuel avec la veille cochée.
+  # L'adresse est un secret : quiconque la connaît pourrait envoyer de faux signaux.
+  signal:
+    needs: [controle, veille, deploiement]
+    if: >-
+      always()
+      && needs.controle.outputs.deja_fait != 'true'
+      && (github.event_name == 'schedule' || inputs.veille)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signal à healthchecks.io
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+          RESULTAT: ${{ needs.deploiement.result }}
+        run: |
+          if [ -z "$HEALTHCHECK_URL" ]; then
+            echo "::warning::Secret HEALTHCHECK_URL absent : aucun signal envoyé."
+            exit 0
+          fi
+          # -f : erreur si le serveur répond mal ; -m 10 : 10 s maximum par essai
+          if [ "$RESULTAT" = "success" ]; then
+            echo "Run abouti : signal « OK »."
+            curl -fsS -m 10 --retry 5 -o /dev/null "$HEALTHCHECK_URL"
+          else
+            echo "Run en échec (déploiement : $RESULTAT) : signal « échec »."
+            curl -fsS -m 10 --retry 5 -o /dev/null "$HEALTHCHECK_URL/fail"
+          fi
