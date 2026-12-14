@@ -11,7 +11,7 @@ décisions. Gardez-le court.
 
 <!-- début kanban : section régénérée par taches.py, ne pas modifier à la main -->
 ## Kanban (Grist)
-_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-08 22:34_
+_Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PLU » — lu le 2026-12-14 22:51_
 
 ### 🖐️ À faire
 - [ ] #285 PLU : question à l'équipe de dev sur la séparation des géométries Box préprod/prod, et chargement du 067 en préprod pour l'ATIP (Haute, EPIC « Urbanisme-PLU »)
@@ -34,6 +34,9 @@ _Projet « diagBruit » — EPIC 37 « Veille-Santé », EPIC 44 « Urbanisme-PL
 - [ ] #291 PLU : documenter le décalage de la couche texte des PDF « modèle » (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #292 PLU : relire les titres et messages fixes (vocabulaire juridique) (Basse, EPIC « Urbanisme-PLU »)
 - [ ] #322 Nettoyer les anciennes étiquettes de source_bruit dans Notion (39 options libres) (Basse, EPIC « Veille-Santé »)
+
+### ♻️ En cours
+- [ ] #353 Veille : fiabiliser le déclenchement planifié (crons de secours + healthchecks.io) (Haute, EPIC « Veille-Santé »)
 
 ### ✅ Fait
 - [x] #250 Artefact lot 2 : colonnes verdict et piste_actualite (Haute, EPIC « Veille-Santé »)
@@ -273,6 +276,11 @@ littérature grise). #299 (musique amplifiée) attend la décision de l'équipe.
   `sources_emergentes` ; `date_revision` est réservée aux révisions d'ensemble et
   `date_modification` note les ajouts ponctuels — déplacer `date_revision` aurait retiré
   de la page 31 des 37 favoris affichés.
+- 2026-12-14 — Trois rendez-vous cron par semaine (lundi 6 h 17, lundi 13 h 47, mardi 6 h 41
+  UTC) avec un garde-fou « déjà fait cette semaine », et un signal à healthchecks.io (courriel
+  en cas d'échec ou d'absence) — GitHub a abandonné sans trace les runs des lundis 07/12 et
+  14/12 ; seul un succès compte, pour que le rendez-vous suivant réessaie (Décision 8 de
+  l'étape 5).
 
 ## Urbanisme PLU (`poc-urbanisme-plu/`)
 
